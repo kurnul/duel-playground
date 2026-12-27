@@ -4,3 +4,4 @@ var/
 *.db*
 .DS_Store
 static/
+data/save-key.txt

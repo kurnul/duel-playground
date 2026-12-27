@@ -14,6 +14,7 @@ const SCHEMA = [
   `create index if not exists m_a on matches (a, at)`, `create index if not exists m_b on matches (b, at)`,
   `create table if not exists wallets (user_id integer primary key, address text not null unique, at integer not null)`,
   `create table if not exists demo (user_id integer primary key, amount integer not null, won integer not null default 0)`,
+  `create table if not exists saves (user_id integer primary key, rev integer not null)`,
   `create index if not exists u_mmr on users (mmr desc)`, `create index if not exists s_pts on season_stats (season, points desc)`, `create index if not exists g_mmr on game_stats (game, mmr desc)`,
 ];
 
@@ -54,5 +55,7 @@ function turso(url, token) {
 export async function openDb(env = process.env) {
   const db = env.TURSO_DATABASE_URL ? turso(env.TURSO_DATABASE_URL, env.TURSO_AUTH_TOKEN) : local(env.DB_FILE ?? './var/duel.db');
   await db.batch(SCHEMA.map((s) => [s]));
+  // matches against a bot have no second user row, so the bot's name and face are kept with the match
+  for (const c of ['bot_name', 'bot_avatar']) try { await db.run(`alter table matches add column ${c} text`); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }
   return db;
 }

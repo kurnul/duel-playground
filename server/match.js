@@ -84,11 +84,12 @@ export class Match {
   async finish(winner, reason, detail = null, forfeit = null) {
     if (this.phase === 'over') return;
     const score = this.g.score(); this.stop(); const users = this.players.map((p) => p.user); let res;
-    const bot = users.some((u) => u.bot), won = [0, 1].map((s) => (winner === null ? 0 : winner === s ? this.stake : -this.stake)); if (this.held) { this.held = false; this.pay(won.map((w) => w + this.stake)); }
-    this.settling = bot ? Promise.resolve(users.map((u) => ({ practice: true, points: 0, xp: 0, mmr: [u.mmr, u.mmr], xpAt: [u.xp, u.xp], streak: 0, repeat: 1, unlocks: [] }))) : this.hub.ranking.settle({ id: this.id, game: this.game, users, score, winner, forfeit, reason, secs: Math.round((Date.now() - this.startedAt) / 1000) });
+    const show = users.every((u) => u.bot), won = [0, 1].map((s) => (winner === null ? 0 : winner === s ? this.stake : -this.stake)); if (this.held) { this.held = false; this.pay(won.map((w) => w + this.stake)); }
+    this.settling = show ? Promise.resolve(users.map((u) => ({ practice: true, points: 0, xp: 0, mmr: [u.mmr, u.mmr], xpAt: [u.xp, u.xp], streak: 0, repeat: 1, unlocks: [] }))) : this.hub.ranking.settle({ id: this.id, game: this.game, users, score, winner, forfeit, reason, secs: Math.round((Date.now() - this.startedAt) / 1000) });
     try { res = await this.settling; } catch (e) { console.error('[settle]', e); this.players.forEach((p) => { p.match = null; p.send({ t: 'void', why: 'The result could not be saved, so this match does not count.' }); }); return; }
+    const saves = await Promise.all(this.players.map(async (p) => { if (p.bot) return undefined; try { await this.hub.accounts.saves?.touch(p.user); return await this.hub.accounts.saves?.seal(p.user, p.token); } catch (e) { console.error('[saves]', e); } }));
     this.settled = true; this.hub.post({ kind: 'end', at: Date.now(), game: this.game, stake: this.stake, winner, p: this.faces() }); this.until = Date.now() + REMATCH_MS;
-    this.players.forEach((p, s) => p.send({ t: 'over', winner, score, forfeit, reason: forfeit === s ? { 'Opponent stopped playing': 'You missed two turns in a row', 'Opponent lost connection': 'You lost connection' }[reason] ?? 'You left the match' : reason, detail, gain: res[s], stake: this.stake, demo: won[s], purse: p.user.demo, me: publicUser(p.user), foe: publicUser(this.players[1 - s].user), until: this.until }));
+    this.players.forEach((p, s) => p.send({ t: 'over', winner, score, forfeit, reason: forfeit === s ? { 'Opponent stopped playing': 'You missed two turns in a row', 'Opponent lost connection': 'You lost connection' }[reason] ?? 'You left the match' : reason, detail, gain: res[s], stake: this.stake, demo: won[s], purse: p.user.demo, save: saves[s], me: publicUser(p.user), foe: publicUser(this.players[1 - s].user), until: this.until }));
     this.close = setTimeout(() => { for (const s of [0, 1]) this.leaveResult(s, true); }, REMATCH_MS);
     this.players.forEach((p, s) => { if (!p.ws || forfeit === s) this.leaveResult(s); });
   }

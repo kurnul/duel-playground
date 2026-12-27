@@ -12,7 +12,7 @@ import { Queue } from './queue.js';
 import { Match } from './match.js';
 import { NAMES, makeBot } from './bots.js';
 import { randomBytes } from 'node:crypto';
-import { Sol } from './sol.js';
+import { Sol } from './sol.js'; import { Saves } from './saves.js';
 import { Chain, isKey, signedBy } from './chain.js';
 import { GAME_IDS, STAKES, seasonEnds } from '../shared/catalog.js';
 
@@ -21,6 +21,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 export async function serve({ port = Number(process.env.PORT ?? 3000), env = process.env } = {}) {
   const db = await openDb(env), accounts = new Accounts(db), ranking = new Ranking(db), sol = new Sol(), chain = new Chain(env), nonces = new Map(), players = new Map(), limits = new Map(), files = new Map();
+  const saves = accounts.saves = new Saves(db, accounts, env);
   let closing = false, dirty = true;
   const hub = { ranking, changed() { dirty = true; }, accounts, feed: [], played: 0, demo: 0, bots: env.BOTS !== '0', post(x) { this.feed = [x, ...this.feed].slice(0, 30); dirty = true; if (x.kind === 'end') { this.played++; this.demo += x.stake * 2; } } }, seen = new Map();
   hub.queue = new Queue(hub, (two, game) => new Match(hub, two, game));
@@ -28,8 +29,9 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
   // ---- helpers ----
   const ipOf = (req) => (TRUST && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket.remoteAddress;
   const cookie = (req) => /(?:^|;\s*)dp=([\w-]+)/.exec(req.headers.cookie ?? '')?.[1];
+  const saved = (req) => /(?:^|;\s*)dps=([\w.-]+)/.exec(req.headers.cookie ?? '')?.[1], who = (req) => saves.who(cookie(req), saved(req), (u) => players.get(u.id)?.match);
   const secure = (req) => (TRUST && req.headers['x-forwarded-proto']?.startsWith('https')) || req.socket.encrypted;
-  const setCookie = (req, res, t) => res.setHeader('set-cookie', `dp=${t ?? ''}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${t ? 31536000 : 0}${secure(req) ? '; Secure' : ''}`);
+  const setCookie = (req, res, t) => { res.token = t; res.setHeader('set-cookie', `dp=${t ?? ''}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${t ? 31536000 : 0}${secure(req) ? '; Secure' : ''}`); };
   const sameOrigin = (req) => { const o = req.headers.origin; if (!o) return false; try { return new URL(o).host === req.headers.host || new URL(o).host === req.headers['x-forwarded-host']; } catch { return false; } };
   function limit(key, max, ms) { const now = Date.now(), l = limits.get(key); if (!l || l.end < now) { limits.set(key, { n: 1, end: now + ms }); return; } if (++l.n > max) throw new Refusal('Too many tries. Wait a few minutes.', 429); }
   const stats = () => ({ online: Math.max([...players.values()].filter((p) => p.ws).length, [...seen.values()].filter((t) => Date.now() - t < 30000).length), bots: hub.bots ? NAMES.length : 0, feed: hub.feed, played: hub.played, staked: hub.demo, waiting: hub.queue.list.length, playing: [...players.values()].filter((p) => p.match && p.match.phase === 'live').length, now: Date.now(), seasonEnds: seasonEnds(Date.now()) });
@@ -60,7 +62,7 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
     'GET /api/wallet/balance': async (r) => { need(r); limit(`wb:${r.user.id}`, 60, 6e5); const a = r.q.get('a'); if (!isKey(a)) throw new Refusal('Not a Solana address.'); try { return { lamports: (await chain.rpc('getBalance', [a])).value }; } catch (e) { down(e); } },
     'GET /api/wallet/blockhash': async (r) => { need(r); limit(`wh:${r.user.id}`, 30, 6e5); try { return { blockhash: (await chain.rpc('getLatestBlockhash', [{ commitment: 'confirmed' }])).value.blockhash }; } catch (e) { down(e); } },
     'POST /api/wallet/send': async (r) => { need(r); limit(`ws:${r.user.id}`, 20, 6e5); if (typeof r.body.tx !== 'string' || !/^[A-Za-z0-9+/=]{100,1700}$/.test(r.body.tx)) throw new Refusal('Bad transaction.'); try { return { sig: await chain.rpc('sendTransaction', [r.body.tx, { encoding: 'base64', preflightCommitment: 'confirmed' }]) }; } catch (e) { down(e); } },
-    'GET /healthz': async () => ({ ok: true }),
+    'GET /healthz': async () => ({ ok: true, storage: env.TURSO_DATABASE_URL ? 'database' : saves.key ? 'player saves' : 'this server only', key: saves.key ? createHash('sha256').update(`id${saves.key}`).digest('hex').slice(0, 8) : null }),
   };
   const need = (r) => { if (!r.user) throw new Refusal('Sign in first.', 401); };
 
@@ -78,8 +80,8 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
       const fn = api[`${req.method} ${url.pathname}`];
       if (fn) {
         if (req.method === 'POST' && !sameOrigin(req)) throw new Refusal('Blocked: wrong origin.', 403);
-        const token = cookie(req), r = { req, res, token, q: url.searchParams, ip: ipOf(req), user: await accounts.byToken(token), body: req.method === 'POST' ? await body(req) : null };
-        const out = await fn(r); res.writeHead(200, { 'content-type': TYPES['.webmanifest'].replace('manifest+', ''), 'cache-control': 'no-store' }); return res.end(JSON.stringify(out));
+        const token = cookie(req), r = { req, res, token, q: url.searchParams, ip: ipOf(req), user: await who(req), body: req.method === 'POST' ? await body(req) : null };
+        const out = await fn(r); if (out.user && saves.key && (!r.user || out.user.id === r.user.id || res.token)) { const own = accounts.live.get(out.user.id), t = res.token ?? token; if (own && 'demo' in out.user) out.save = await saves.seal(own, t); } res.writeHead(200, { 'content-type': TYPES['.webmanifest'].replace('manifest+', ''), 'cache-control': 'no-store' }); return res.end(JSON.stringify(out));
       }
       if (url.pathname.startsWith('/api/')) throw new Refusal('Not found.', 404);
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new Refusal('Not allowed.', 405);
@@ -108,12 +110,12 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
     raw.on('error', () => {});
     try {
       if (closing || !['/ws', '/api/server'].includes(new URL(req.url, 'http://x').pathname) || !sameOrigin(req)) { console.warn('[ws refused]', req.url, req.headers.origin, req.headers.host); return raw.end('HTTP/1.1 403 Forbidden\r\n\r\n'); }
-      let user = await accounts.byToken(cookie(req)); if (!user && env.VERCEL && !env.TURSO_DATABASE_URL && cookie(req)) { limit(`g:${ipOf(req)}`, 60, 36e5); user = await accounts.guest(); console.warn('[ws] unknown player, no shared database: seated as a new guest'); } if (user) await accounts.purse(user); if (!user) return raw.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      let user = await who(req); if (!user && env.VERCEL && !env.TURSO_DATABASE_URL && cookie(req)) { limit(`g:${ipOf(req)}`, 60, 36e5); user = await accounts.guest(); console.warn('[ws] unknown player, no shared database: seated as a new guest'); } if (user) await accounts.purse(user); if (!user) return raw.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
       const ws = accept(req, raw, head); if (!ws) return;
       let p = players.get(user.id);
       if (!p) { p = { user, ws: null, match: null, wants: null, send(m) { this.ws?.send(m); } }; players.set(user.id, p); }
       if (p.ws) { const old = p.ws; p.ws = null; hub.queue.remove(p); old.close(4001); if (p.match) p.match.drop(p.match.seat(p)); } // one seat per account: the newest tab wins
-      p.ws = ws; accounts.live.set(user.id, p.user); let tokens = 90, last = Date.now();
+      p.token = cookie(req); p.ws = ws; accounts.live.set(user.id, p.user); let tokens = 90, last = Date.now();
       ws.on('message', (text) => {
         const now = Date.now(); tokens = Math.min(90, tokens + (now - last) * 0.045); last = now;
         if (--tokens < 0) { if (tokens < -200) ws.close(4008); return; }          // flood protection

@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": null, "installCommand": "", "buildCommand": "rm -rf static && cp -r public static && cp -r shared static/shared", "outputDirectory": "static",
+  "framework": null, "installCommand": "", "buildCommand": "node tools/secret.js && rm -rf static && cp -r public static && cp -r shared static/shared", "outputDirectory": "static",
   "regions": ["iad1"], "fluid": true,
   "functions": { "api/server.js": { "maxDuration": 300, "includeFiles": "{shared,data}/**" } },
   "rewrites": [

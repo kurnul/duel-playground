@@ -21,7 +21,7 @@ const seal = async (p) => { const s = randomBytes(16); return `${s.toString('hex
 const opens = async (p, sealed) => { const [s, h] = sealed.split(':'); return timingSafeEqual(await derive(p, Buffer.from(s, 'hex'), 32), Buffer.from(h, 'hex')); };
 
 export class Accounts {
-  constructor(db) { this.db = db; this.live = new Map(); }        // one shared object per user while the server runs
+  constructor(db) { this.db = db; this.live = new Map(); this.saves = null; }        // one shared object per user while the server runs
   keep(row) { if (!row) return null; const have = this.live.get(row.id); if (have) return have; this.live.set(row.id, row); return row; }
   async byToken(token) {
     if (!token || token.length > 100) return null;
@@ -30,7 +30,7 @@ export class Accounts {
   }
   // everyone starts with a random pile of demo SOL
   async purse(u) { if (u.demo === undefined) { const start = 500 + Math.floor(Math.random() * 2000); await this.db.run('insert into demo (user_id, amount) values (?, ?) on conflict (user_id) do nothing', [u.id, start]); const [r] = await this.db.all('select amount from demo where user_id = ?', [u.id]); u.demo ??= r.amount; } return u.demo; }
-  async pay(u, change) { if (u.bot) return; u.demo += change; await this.db.run('update demo set amount = amount + ?, won = won + ? where user_id = ?', [change, Math.max(0, change), u.id]); }
+  async pay(u, change) { if (u.bot) return; u.demo += change; await this.db.run('update demo set amount = amount + ?, won = won + ? where user_id = ?', [change, Math.max(0, change), u.id]); await this.saves?.touch(u); }
   async byName(name) { const [r] = await this.db.all('select * from users where name_key = ?', [String(name).toLowerCase()]); return this.keep(r); }
   async session(user) { const t = randomBytes(32).toString('base64url'); await this.db.run('insert into sessions (token, user_id, created) values (?, ?, ?)', [hash(t), user.id, Date.now()]); return t; }
   async guest() {
@@ -46,7 +46,7 @@ export class Accounts {
     checkName(name); const sealed = await seal(checkPass(pass)), other = await this.byName(name);
     if (other && other.id !== user.id) throw new Refusal(TAKEN);
     await this.db.run('update users set name = ?, name_key = ?, pass = ?, guest = 0 where id = ?', [name, name.toLowerCase(), sealed, user.id]);
-    Object.assign(user, { name, name_key: name.toLowerCase(), pass: sealed, guest: 0 });
+    Object.assign(user, { name, name_key: name.toLowerCase(), pass: sealed, guest: 0 }); await this.saves?.touch(user);
   }
   // a new account in one step: a guest keeps their progress, anyone else gets a fresh player. Nothing is created if the name or password is refused
   async signup(user, name, pass) {
@@ -64,7 +64,7 @@ export class Accounts {
   async equip(user, slot, id) {
     const item = Object.hasOwn(SETS, slot) && SETS[slot].find((x) => x.id === id);
     if (!item) throw new Refusal('No such item.'); if (!unlocked(item, user)) throw new Refusal('You have not unlocked that yet.', 403);
-    await this.db.run(`update users set ${slot} = ? where id = ?`, [id, user.id]); user[slot] = id;
+    await this.db.run(`update users set ${slot} = ? where id = ?`, [id, user.id]); user[slot] = id; await this.saves?.touch(user);
   }
 }
 export const publicUser = (u) => ({ id: u.id, name: u.name, guest: !!u.guest, xp: u.xp, mmr: u.mmr, peak_mmr: u.peak_mmr, wins: u.wins, losses: u.losses, draws: u.draws, streak: u.streak, best_streak: u.best_streak, avatar: u.avatar, card: u.card, trail: u.trail, created: u.created, bot: !!u.bot });
