@@ -1,5 +1,5 @@
 // The whole tutorial: catch three coins, flick one ball, then on to the site. About ten seconds.
-import { $, $$ } from './ui.js'; import { coin } from './sol.js'; import { sfx } from './sfx.js';
+import { $, $$ } from './ui.js'; import { coin } from './sol.js'; import { sfx } from './sfx.js'; import { mascot } from './art.js';
 export const seenTour = () => { try { return !!localStorage.getItem('dp-tour'); } catch { return true; } };
 export function tour() {
   $('#tour')?.remove(); const d = document.createElement('div'); d.id = 'tour'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Quick tutorial'); document.body.append(d);
@@ -10,6 +10,6 @@ export function tour() {
     if (!d.isConnected) return; show(2, 'Flick the ball up', '<div class="tfield flick"><div class="tcup"><b>SOL</b></div><button class="tball" aria-label="Throw the ball"></button></div>'); const b = $('.tball', d), f = $('.tfield', d); let y0 = null, done = false; const go = () => { if (done) return; done = true; b.classList.add('fly'); sfx.play('whoosh'); setTimeout(() => { sfx.play('s'); $('.tcup', d)?.classList.add('hit'); }, 480); setTimeout(three, 900); };
     f.onpointerdown = (e) => { y0 = e.clientY; try { f.setPointerCapture(e.pointerId); } catch {} }; f.onpointermove = (e) => { if (y0 !== null && y0 - e.clientY > 45) go(); }; f.onpointerup = () => { y0 = null; }; b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowUp') go(); }; b.focus();
   }
-  function three() { if (!d.isConnected) return; show(3, 'Beat them, take the pot', `<div class="tpot">${coin()}<p>Both sides put in demo SOL. Winner keeps it all.</p></div><button class="btn go" id="tgo">Enter Duel Park</button>`); $('#tgo').onclick = () => { sfx.play('good'); end(); }; $('#tgo').focus(); }
+  function three() { if (!d.isConnected) return; show(3, 'Beat them, take the pot', `<div class="tpot">${mascot()}<p>Both sides put in demo SOL. Winner keeps it all.</p></div><button class="btn go" id="tgo">Enter Duel Park</button>`); $('#tgo').onclick = () => { sfx.play('good'); end(); }; $('#tgo').focus(); }
   one();
 }

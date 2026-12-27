@@ -439,3 +439,11 @@ body { padding-bottom: 46px; } #match, #result, body.busy #court { bottom: calc(
 #buy { flex: none; display: flex; } #buy > * { display: flex; align-items: center; height: 38px; padding: 0 20px; border: 0; border-radius: 19px 0 0 19px; background: var(--sun); color: var(--ink); font: inherit; font-weight: 700; font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer; } #buy > *:hover { text-decoration: underline; text-underline-offset: 3px; }
 .buyrow { margin-top: 18px; } .buyrow .btn { font-size: 19px; }
 @media (max-width: 640px) { #buy > * { padding: 0 13px; font-size: 14px; } #ca { font-size: 14px; } #ca > span, #ca button { padding: 0 12px; gap: 6px; } .buyrow .btn { width: 100%; justify-content: center; } }
+
+/* the cat */
+.logo img { width: 42px; height: 42px; animation: rock 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+.mascot { display: block; width: 100%; overflow: visible; } .mascot .eye { transform-origin: 112px 150px; animation: blink 3.6s infinite; } @keyframes blink { 0%, 92%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
+.rider .bod:has(.mascot)::before, .rider .bod:has(.mascot)::after { bottom: -8%; z-index: -1; }
+#pit { position: relative; } #pit .burnbox { position: relative; z-index: 1; } .peek { position: absolute; right: clamp(24px, 9vw, 130px); top: clamp(-10px, 1vw, 18px); width: clamp(120px, 17vw, 218px); animation: peek 4.2s ease-in-out infinite alternate; } @keyframes peek { from { transform: translateY(16px) rotate(3deg); } to { transform: translateY(-8px) rotate(-4deg); } }
+.tpot .mascot { width: 128px; animation: rock 1.6s ease-in-out infinite; }
+@media (max-width: 640px) { #pit > .lede, #pit > h2 { max-width: calc(100% - 140px); } .peek { width: 128px; right: 16px; top: clamp(20px, 9vw, 40px); } }
