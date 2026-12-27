@@ -449,4 +449,4 @@ body { padding-bottom: 46px; } #match, #result, body.busy #court { bottom: calc(
 @media (max-width: 640px) { #pit > .lede, #pit > h2 { max-width: calc(100% - 140px); } .peek { width: 128px; right: 16px; top: clamp(20px, 9vw, 40px); } }
 .mascot.dog .eye { transform-origin: 165px 156px; animation-delay: -1.7s; }
 .fire .pts { position: absolute; bottom: 42%; z-index: 2; font: 400 clamp(17px, 2vw, 24px)/1 "Archivo Black"; color: var(--ink); background: #fff; border-radius: 99px; padding: 5px 10px; animation: pts 1.1s ease-out both; } @keyframes pts { from { transform: translateY(20px) scale(.6); opacity: 0; } 20% { transform: none; opacity: 1; } to { transform: translateY(-70px); opacity: 0; } }
-button.fire { padding: 0; cursor: pointer; font: inherit; touch-action: manipulation; }
+
