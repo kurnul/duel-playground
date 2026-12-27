@@ -15,6 +15,7 @@ export function checkName(name) {
   if (BAD.test(plain)) throw new Refusal('Pick a different name.');
   return name;
 }
+const TAKEN = 'That name is taken. Pick another one.';
 const checkPass = (p) => { if (typeof p !== 'string' || p.length < 8 || p.length > 200) throw new Refusal('Use a password of at least 8 characters.'); return p; };
 const seal = async (p) => { const s = randomBytes(16); return `${s.toString('hex')}:${(await derive(p, s, 32)).toString('hex')}`; };
 const opens = async (p, sealed) => { const [s, h] = sealed.split(':'); return timingSafeEqual(await derive(p, Buffer.from(s, 'hex'), 32), Buffer.from(h, 'hex')); };
@@ -43,9 +44,15 @@ export class Accounts {
   async claim(user, name, pass) {
     if (!user.guest) throw new Refusal('This player already has a password.');
     checkName(name); const sealed = await seal(checkPass(pass)), other = await this.byName(name);
-    if (other && other.id !== user.id) throw new Refusal('That name is taken.');
+    if (other && other.id !== user.id) throw new Refusal(TAKEN);
     await this.db.run('update users set name = ?, name_key = ?, pass = ?, guest = 0 where id = ?', [name, name.toLowerCase(), sealed, user.id]);
     Object.assign(user, { name, name_key: name.toLowerCase(), pass: sealed, guest: 0 });
+  }
+  // a new account in one step: a guest keeps their progress, anyone else gets a fresh player. Nothing is created if the name or password is refused
+  async signup(user, name, pass) {
+    if (user?.guest) { await this.claim(user, name, pass); return user; }
+    checkName(name); checkPass(pass); if (await this.byName(name)) throw new Refusal(TAKEN);
+    const u = await this.guest(); await this.claim(u, name, pass); return u;
   }
   async login(name, pass) {
     const u = typeof name === 'string' ? await this.byName(name.slice(0, 40)) : null;
