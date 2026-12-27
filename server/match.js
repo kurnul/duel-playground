@@ -85,7 +85,7 @@ export class Match {
     this.settling = this.hub.ranking.settle({ id: this.id, game: this.game, users, score, winner, forfeit, reason, secs: Math.round((Date.now() - this.startedAt) / 1000) });
     try { res = await this.settling; } catch (e) { console.error('[settle]', e); this.players.forEach((p) => { p.match = null; p.send({ t: 'void', why: 'The result could not be saved, so this match does not count.' }); }); return; }
     this.settled = true; this.until = Date.now() + REMATCH_MS;
-    this.players.forEach((p, s) => p.send({ t: 'over', winner, score, forfeit, reason: forfeit === s ? 'You left the match' : reason, detail, gain: res[s], me: publicUser(p.user), foe: publicUser(this.players[1 - s].user), until: this.until }));
+    this.players.forEach((p, s) => p.send({ t: 'over', winner, score, forfeit, reason: forfeit === s ? { 'Opponent stopped playing': 'You missed two turns in a row', 'Opponent lost connection': 'You lost connection' }[reason] ?? 'You left the match' : reason, detail, gain: res[s], me: publicUser(p.user), foe: publicUser(this.players[1 - s].user), until: this.until }));
     this.close = setTimeout(() => { for (const s of [0, 1]) this.leaveResult(s, true); }, REMATCH_MS);
     this.players.forEach((p, s) => { if (!p.ws || forfeit === s) this.leaveResult(s); });
   }
