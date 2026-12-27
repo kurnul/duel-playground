@@ -5,10 +5,10 @@ export function b58dec(s) { if (typeof s !== 'string' || s.length > 100 || !/^[1
 export const isKey = (s) => b58dec(s)?.length === 32;
 export function signedBy(address, text, sig64) { try { const k = b58dec(address), sig = Buffer.from(String(sig64), 'base64'); if (k?.length !== 32 || sig.length !== 64) return false; return verify(null, Buffer.from(text), createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), k]), format: 'der', type: 'spki' }), sig); } catch { return false; } }
 export class Chain {
-  constructor(env = process.env) { this.url = env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'; this.mint = isKey(env.TOKEN_MINT) ? env.TOKEN_MINT : null; this.start = Number(env.TOKEN_START_SUPPLY) || 1e9; this.symbol = (env.TOKEN_SYMBOL || 'DUEL').slice(0, 12); this.cache = null; }
+  constructor(env = process.env) { this.url = env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'; this.mint = isKey(env.TOKEN_MINT) ? env.TOKEN_MINT : null; this.start = Number(env.TOKEN_START_SUPPLY) || 1e9; this.symbol = (env.TOKEN_SYMBOL || 'DUEL').slice(0, 12); this.buy = !this.mint ? null : /^https:\/\/[^\s"'<>]+$/.test(env.TOKEN_BUY_URL ?? '') ? env.TOKEN_BUY_URL : `https://pump.fun/coin/${this.mint}`; this.cache = null; }
   async rpc(method, params) { const r = await fetch(this.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(9000) }); const d = await r.json().catch(() => null); if (!d || d.error || !r.ok) throw new Error(d?.error?.message ?? `Solana answered ${r.status}`); return d.result; }
   async token() {
-    const base = { mint: this.mint, symbol: this.symbol, start: this.start }; if (!this.mint) return { ...base, live: false };
+    const base = { mint: this.mint, symbol: this.symbol, start: this.start, buy: this.buy }; if (!this.mint) return { ...base, live: false };
     if (this.cache && Date.now() - this.cache.at < 30e3) return this.cache;
     try { // burned = supply destroyed on chain, plus anything sent to Solana's incinerator address
       const [s, inc] = await Promise.all([this.rpc('getTokenSupply', [this.mint]), this.rpc('getTokenAccountsByOwner', [INCINERATOR, { mint: this.mint }, { encoding: 'jsonParsed' }])]), supply = Number(s.value.uiAmountString), sent = inc.value.reduce((n, a) => n + Number(a.account.data.parsed.info.tokenAmount.uiAmountString), 0);

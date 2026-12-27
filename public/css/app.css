@@ -435,3 +435,7 @@ body { padding-bottom: 46px; } #match, #result, body.busy #court { bottom: calc(
 .burnbox .ca { margin: 0; }
 @media (max-width: 640px) { .burn .fire { width: 100%; } .bn { transform-origin: 50% 60%; } }
 
+
+#buy { flex: none; display: flex; } #buy > * { display: flex; align-items: center; height: 38px; padding: 0 20px; border: 0; border-radius: 19px 0 0 19px; background: var(--sun); color: var(--ink); font: inherit; font-weight: 700; font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer; } #buy > *:hover { text-decoration: underline; text-underline-offset: 3px; }
+.buyrow { margin-top: 18px; } .buyrow .btn { font-size: 19px; }
+@media (max-width: 640px) { #buy > * { padding: 0 13px; font-size: 14px; } #ca { font-size: 14px; } #ca > span, #ca button { padding: 0 12px; gap: 6px; } .buyrow .btn { width: 100%; justify-content: center; } }
