@@ -30,7 +30,7 @@ export const short = (a) => `${a.slice(0, 4)}...${a.slice(-4)}`;
 export const tokenBox = () => '<div class="burnbox" id="tok"><p class="empty">Loading the token</p></div>';
 const big = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 // The burn pit is a toy. Each coin that lands scores arcade points, from 0 when the page opens. It is a game score, not a token figure, so keep the word "score" on it.
-let burns = 0, lit = false; // the pit only runs once TOKEN_MINT is set
+let burns = 0, lit = false; // the pit only runs once the coin is released
 const pitText = () => (lit ? 'An arcade score, just for fun. Not a token count.' : 'Turns on at launch.'), pitNote = () => { const n = $('#bnote'); if (n && n.textContent !== pitText()) n.textContent = pitText(); };
 const FLAMES = ['f1', 'f2', 'f3'].map((f) => `<svg class="${f}" viewBox="0 0 120 80" preserveAspectRatio="none"><path d="M0 80V46Q8 30 14 12 24 30 30 40 38 18 46 0 58 22 64 38 72 24 80 8 90 28 94 42 102 30 108 16 116 34 120 48V80z"/></svg>`).join('') + [18, 40, 62, 80].map((x, i) => `<i style="left:${x}%;animation-delay:${-i * 0.45}s"></i>`).join('');
 export const burnPit = () => `<div class="burn"><div class="fire" id="fire" aria-hidden="true">${FLAMES}</div><div><p class="bn">${big(burns)}</p><p class="bl">burn score</p><p class="lede" id="bnote">${pitText()}</p></div></div>`;
@@ -43,8 +43,8 @@ document.addEventListener('click', (e) => { if (e.target.closest?.('[data-soon]'
 // the contract address at the top of every page. TOKEN_MINT sets it here and in the coin section together
 export async function drawCa() { let t; try { t = await api('/api/token'); } catch { return; } const el = $('#ca'); $('#buy').innerHTML = buyBtn(t); if (!t.mint) { el.innerHTML = '<span><b>CA</b> Coming soon</span>'; return; } el.innerHTML = `<button data-copy="${esc(t.mint)}" title="${esc(t.mint)}" aria-label="Copy the contract address ${esc(t.mint)}"><b>CA</b> <span class="full">${esc(t.mint)}</span><span class="cut">${esc(short(t.mint))}</span> <u>Copy</u></button>`; }
 export async function drawToken() {
-  const el = $('#tok'); if (!el) return; let t; try { t = await api('/api/token'); } catch { return; } if (!el.isConnected) return; lit = !!t.mint; pitNote(); const key = String(t.mint); if (el.dataset.key === key) return; el.dataset.key = key;
-  el.innerHTML = `<div class="ca"><span>Contract address</span>${t.mint ? `<code>${esc(t.mint)}</code><button class="btn sm" data-copy="${esc(t.mint)}">Copy</button>` : '<b>Coming soon. The only official address will be shown here.</b>'}</div><div class="buyrow">${buyBtn(t, 'btn go')}</div>`;
+  const el = $('#tok'); if (!el) return; let t; try { t = await api('/api/token'); } catch { return; } if (!el.isConnected) return; lit = !!t.out; pitNote(); const key = `${t.mint}${t.out}`; if (el.dataset.key === key) return; el.dataset.key = key;
+  el.innerHTML = `<div class="ca"><span>Contract address</span>${t.mint ? `<code>${esc(t.mint)}</code><button class="btn sm" data-copy="${esc(t.mint)}">Copy</button>` : '<b>Coming soon. The only official address will be shown here.</b>'}</div>${t.mint && !t.out ? '<p class="notyet"><b>Not released yet.</b> You cannot buy it anywhere until it launches. Anything on sale now is a copy.</p>' : ''}<div class="buyrow">${buyBtn(t, 'btn go')}</div>`;
 }
 
 export function walletPage(me, setMe, ensure) {

@@ -69,8 +69,8 @@ async function home() {
 let tab = 'season';
 function ladder() {
   const r = me ? rank(me) : null, n = me ? me.wins + me.losses + me.draws : 0;
-  return `<section><h2>Ranks</h2><div class="myrank">${badge(r ?? TIERS[2])}<div>${me ? `<b>${r.label}</b><span>${me.mmr} rating, ${me.wins}W ${me.losses}L</span><div class="bar"><i style="width:${Math.max(2, r.progress * 100)}%"></i></div><small>${r.next ? `${Math.max(1, r.nextAt - me.mmr)} more rating to reach ${r.next}` : 'Top rank. Defend it.'}</small>` : '<b>Everyone starts at Copper III</b><span>Play one match and your rank shows up here.</span>'}</div><button class="btn go" data-act="ranked">${n ? 'Play for rank' : 'Play now'}</button></div>
-  <p class="lede">Win and your rating goes up. Lose or forfeit and it goes down. Beating someone stronger moves you further.</p><ol class="ladder">${TIERS.map((t) => `<li class="${r?.index === t.index || r?.label === t.label ? 'on' : r && r.min > t.min ? 'done' : ''}">${badge(t)}<b>${t.label}</b><small>${t.min || 'Start'}${t.min ? '+' : ''}</small></li>`).join('')}</ol></section>`;
+  return `<section><h2>Ranks</h2><div class="myrank">${badge(r ?? rankOf(1000))}<div>${me ? `<b>${r.label}</b><span>${me.mmr} rating, ${me.wins}W ${me.losses}L</span><div class="bar"><i style="width:${Math.max(2, r.progress * 100)}%"></i></div><small>${r.next ? `${Math.max(1, r.nextAt - me.mmr)} more rating to reach ${r.next}` : 'Top rank. Defend it.'}</small>` : '<b>Everyone starts at Copper I</b><span>Play one match and your rank shows up here.</span>'}</div><button class="btn go" data-act="ranked">${n ? 'Play for rank' : 'Play now'}</button></div>
+  <p class="lede">Win and your rating goes up. Lose or forfeit and it goes down. Beating someone stronger moves you further.</p><ol class="ladder">${TIERS.map((t) => `<li class="${r?.label === t.label ? 'on' : r && r.min > t.min ? 'done' : ''}">${badge(t)}<b>${t.label}</b><small>${t.min || 'Start'}${t.min ? '+' : ''}</small></li>`).join('')}</ol></section>`;
 }
 async function ranks(stale) {
   const tabs = [['season', 'This season'], ['global', 'All-time rating'], ...GAME_IDS.map((g) => [g, GAMES[g].short])];

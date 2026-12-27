@@ -25,6 +25,7 @@ Set these two and all records go to Turso. On Vercel they are required for accou
 | `TURSO_AUTH_TOKEN` | the database token |
 | `DB_FILE` | local file path, if not using Turso. Default `./var/duel.db` |
 | `SOLANA_RPC_URL` | your own Solana RPC, such as Helius. The public one is slow and rate limited |
+| `TOKEN_RELEASED` | `1` or `0`. Opens or closes the Buy buttons and the burn score. Default: `released` in `server/chain.js` |
 | `TOKEN_MINT` | the coin's contract address. Shows it on the site and starts the total burned counter |
 | `TOKEN_BUY_URL` | where the Buy Duel Park buttons go. Default: the coin's pump.fun page. Only used once `TOKEN_MINT` is set |
 | `TOKEN_SYMBOL` | default `DUEL` |

@@ -9,3 +9,5 @@ test('linking needs a real signature over this session, and the burn count comes
   assert.equal((await go((x) => x + '!')).status, 400); assert.equal((await go()).body.user.wallet, a); assert.equal((await c.api('/api/wallet/link', { address: a, sig: '' })).status, 400); assert.equal((await c.api('/api/me')).body.user.wallet, a); assert.ok(!('wallet' in (await c.api(`/api/player?name=${c.user.name}`)).body.user));
   const t = (await c.api('/api/token')).body; assert.equal(t.burned, 60999999.5); assert.equal(t.mint, mint); fail = true; s.hub; assert.equal((await c.api(`/api/wallet/balance?a=${a}`)).status, 503); await s.stop(); h.close(); h.closeAllConnections();
 });
+
+test('before release the address shows, but nothing can be bought', async () => { const { Chain, COIN } = await import('../server/chain.js'); assert.ok(isKey(COIN.mint)); const t = await new Chain({ TOKEN_RELEASED: '0' }).token(); assert.equal(t.mint, COIN.mint); assert.equal(t.buy, null); assert.equal(t.out, false); const u = new Chain({ TOKEN_RELEASED: '1' }); assert.equal(u.buy, COIN.buy); assert.ok(COIN.buy.endsWith(COIN.mint)); });
