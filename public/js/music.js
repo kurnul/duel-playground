@@ -1,0 +1,16 @@
+// Soft background loop, played live in the browser. Quiet by default; the choice is remembered.
+import { $ } from './ui.js';
+const get = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let on = get('dp-music', '1') === '1', vol = Math.max(0, Math.min(100, Number(get('dp-vol', '25')) || 0)), ac, out, next = 0, step = 0;
+const CH = [[48, 64, 67, 71], [45, 60, 64, 67], [41, 60, 65, 69], [43, 59, 62, 67]], TUNE = [76, 0, 79, 0, 83, 79, 0, 76, 72, 0, 76, 0, 79, 0, 74, 0, 77, 0, 81, 0, 84, 81, 0, 77, 74, 0, 79, 0, 83, 0, 79, 0], hz = (m) => 440 * 2 ** ((m - 69) / 12);
+const level = () => (vol / 100) ** 2 * 0.32;
+function note(m, t, len, v, type = 'sine') { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = hz(m); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0006, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.05); }
+function beat() { if (!ac || !on || document.hidden) return; if (next < ac.currentTime) next = ac.currentTime + 0.05; while (next < ac.currentTime + 0.6) { const i = step % 32, c = CH[Math.floor(i / 8)]; if (i % 8 === 0) c.slice(1).forEach((m) => note(m, next, 1.9, 0.09, 'triangle')); if (i % 4 === 0) note(c[0] - (i % 8 ? 0 : 0), next, 0.55, 0.26); if (i % 4 === 2) note(c[1 + (step >> 2) % 3], next, 0.3, 0.07, 'triangle'); const m = TUNE[(i + (step % 64 >= 32 ? 8 : 0)) % 32]; if (m && step % 128 >= 16) note(m, next, 0.42, 0.13); step++; next += 0.21; } }
+function wake() { if (!on) return; try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = level(); const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; out.connect(f).connect(ac.destination); setInterval(beat, 200); } if (ac.state === 'suspended') ac.resume(); } catch {} }
+const paint = () => { const b = $('#tune-b'); b.innerHTML = on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg>'; b.setAttribute('aria-label', on ? 'Pause the music' : 'Play music'); };
+export function music() {
+  const d = document.createElement('div'); d.id = 'tune'; d.innerHTML = `<button id="tune-b"></button><input id="tune-v" type="range" min="0" max="100" value="${vol}" aria-label="Music volume">`; $('#live-bar').append(d); paint();
+  $('#tune-b').onclick = () => { on = !on; put('dp-music', on ? '1' : '0'); if (on) { if (!vol) { vol = 25; $('#tune-v').value = vol; } wake(); if (out) out.gain.value = level(); } else ac?.suspend(); paint(); };
+  $('#tune-v').oninput = (e) => { vol = Number(e.target.value); put('dp-vol', vol); if (out) out.gain.setTargetAtTime(level(), ac.currentTime, 0.05); };
+  addEventListener('pointerdown', wake, { capture: true }); addEventListener('keydown', wake, { capture: true }); document.addEventListener('visibilitychange', () => { if (document.hidden) ac?.suspend(); else if (on) ac?.resume(); }); // browsers only allow sound after the first tap
+}
