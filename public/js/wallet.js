@@ -29,15 +29,19 @@ async function prove(run, ensure) { await ensure(); const { nonce } = await api(
 export const short = (a) => `${a.slice(0, 4)}...${a.slice(-4)}`;
 export const tokenBox = () => '<div class="burnbox" id="tok"><p class="empty">Loading the token</p></div>';
 const big = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
-// The burn pit is decoration: a demo number that follows the clock, not a reading of any real token. Keep the demo label on it.
-const demoBurn = () => 1e6 + (Date.now() - Date.UTC(2026, 11, 27)) / 1000 * 3.7;
-setInterval(() => { const n = $('.bn'); if (!n || document.hidden || document.body.classList.contains('still') || Math.random() < 0.35) return; n.textContent = big(demoBurn()); }, 260);
+// The burn pit is a toy. "Burns" counts the coins that landed in it on this screen since the page opened, so it starts at 0. It is not a token figure.
+let burns = 0;
+const FLAMES = ['f1', 'f2', 'f3'].map((f) => `<svg class="${f}" viewBox="0 0 120 80" preserveAspectRatio="none"><path d="M0 80V46Q8 30 14 12 24 30 30 40 38 18 46 0 58 22 64 38 72 24 80 8 90 28 94 42 102 30 108 16 116 34 120 48V80z"/></svg>`).join('') + [18, 40, 62, 80].map((x, i) => `<i style="left:${x}%;animation-delay:${-i * 0.45}s"></i>`).join('');
+export const burnPit = () => `<div class="burn"><button class="fire" id="fire" aria-label="Throw a coin in the fire">${FLAMES}</button><div><p class="bn">${big(burns)}</p><p class="bl">burns</p><p class="lede">Tap the fire to throw a coin in.</p></div></div>`;
+function landed() { burns++; const n = $('.bn'); if (!n) return; n.textContent = big(burns); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+function toss() { const f = $('#fire'); if (!f) return; if (document.body.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches) return landed(); if (f.querySelectorAll('.drop').length > 24) return; const d = document.createElement('span'); d.className = 'drop'; d.style.left = `${4 + Math.random() * 68}%`; d.innerHTML = coin(); d.addEventListener('animationend', (e) => { if (e.target !== d) return; d.remove(); landed(); }); f.prepend(d); }
+document.addEventListener('click', (e) => { if (e.target.closest?.('#fire')) toss(); });
+setInterval(() => { if (!document.hidden && $('#fire') && !document.body.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches) toss(); }, 700);
 // the contract address at the top of every page. TOKEN_MINT sets it here and in the coin section together
 export async function drawCa() { let t; try { t = await api('/api/token'); } catch { return; } const el = $('#ca'); if (!t.mint) { el.innerHTML = '<span><b>CA</b> Coming soon</span>'; return; } el.innerHTML = `<button data-copy="${esc(t.mint)}" title="${esc(t.mint)}" aria-label="Copy the contract address ${esc(t.mint)}"><b>CA</b> <span class="full">${esc(t.mint)}</span><span class="cut">${esc(short(t.mint))}</span> <u>Copy</u></button>`; }
 export async function drawToken() {
   const el = $('#tok'); if (!el) return; let t; try { t = await api('/api/token'); } catch { t = { mint: null }; } if (!el.isConnected || el.dataset.mint === (t.mint ?? '-')) return; el.dataset.mint = t.mint ?? '-';
-  el.innerHTML = `<div class="ca"><span>Contract address</span>${t.mint ? `<code>${esc(t.mint)}</code><button class="btn sm" data-copy="${esc(t.mint)}">Copy</button><a class="btn sm" href="https://pump.fun/coin/${esc(t.mint)}" target="_blank" rel="noopener">View on pump.fun</a>` : '<b>Coming soon. The only official address will be shown here.</b>'}</div>
-  <div class="burn"><div class="fire" aria-hidden="true">${[8, 48, 26, 58, 14].map((x, i) => `<span class="drop" style="left:${x}%;animation-delay:${-i * 0.52}s">${coin()}</span>`).join('')}${['f1', 'f2', 'f3'].map((f) => `<svg class="${f}" viewBox="0 0 120 80" preserveAspectRatio="none"><path d="M0 80V46Q8 30 14 12 24 30 30 40 38 18 46 0 58 22 64 38 72 24 80 8 90 28 94 42 102 30 108 16 116 34 120 48V80z"/></svg>`).join('')}${[18, 40, 62, 80].map((x, i) => `<i style="left:${x}%;animation-delay:${-i * 0.45}s"></i>`).join('')}</div><div><p class="bn">${big(demoBurn())}</p><p><b>demo tokens burned</b></p></div></div>`;
+  el.innerHTML = `<div class="ca"><span>Contract address</span>${t.mint ? `<code>${esc(t.mint)}</code><button class="btn sm" data-copy="${esc(t.mint)}">Copy</button><a class="btn sm" href="https://pump.fun/coin/${esc(t.mint)}" target="_blank" rel="noopener">View on pump.fun</a>` : '<b>Coming soon. The only official address will be shown here.</b>'}</div>`;
 }
 
 export function walletPage(me, setMe, ensure) {
