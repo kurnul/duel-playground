@@ -1,6 +1,6 @@
 # Duel Playground
 
-Real-time 1v1 arcade. Press Play now, meet a stranger, play one of eight games. If nobody else is searching for 10 seconds, a practice bot steps in. Bots are always labeled and never affect ranks (`BOTS=0` turns them off). Wagers use demo SOL, which is play money.
+Real-time 1v1 arcade. Press Play now, meet a stranger, play one of eight games. If nobody else is searching for 10 seconds, a practice bot steps in. The site says that matches include bots, and bots never affect ranks (`BOTS=0` turns them off). Wagers use demo SOL, which is play money.
 
 ## Try it on your computer
 Needs Node 22 (22.13 or newer). Nothing to install.

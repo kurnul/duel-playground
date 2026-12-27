@@ -10,7 +10,7 @@ import { Accounts, Refusal, publicUser } from './accounts.js';
 import { Ranking } from './ranking.js';
 import { Queue } from './queue.js';
 import { Match } from './match.js';
-import { NAMES } from './bots.js';
+import { NAMES, makeBot } from './bots.js';
 import { randomBytes } from 'node:crypto';
 import { Sol } from './sol.js';
 import { Chain, isKey, signedBy } from './chain.js';
@@ -22,7 +22,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 export async function serve({ port = Number(process.env.PORT ?? 3000), env = process.env } = {}) {
   const db = await openDb(env), accounts = new Accounts(db), ranking = new Ranking(db), sol = new Sol(), chain = new Chain(env), nonces = new Map(), players = new Map(), limits = new Map(), files = new Map();
   let closing = false, dirty = true;
-  const hub = { ranking, changed() { dirty = true; }, accounts, feed: [], played: 0, demo: 0, bots: env.BOTS !== '0', post(x) { this.feed = [x, ...this.feed].slice(0, 24); this.played++; this.demo += x.stake * 2; } }, seen = new Map();
+  const hub = { ranking, changed() { dirty = true; }, accounts, feed: [], played: 0, demo: 0, bots: env.BOTS !== '0', post(x) { this.feed = [x, ...this.feed].slice(0, 30); dirty = true; if (x.kind === 'end') { this.played++; this.demo += x.stake * 2; } } }, seen = new Map();
   hub.queue = new Queue(hub, (two, game) => new Match(hub, two, game));
 
   // ---- helpers ----
@@ -126,12 +126,14 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
     } catch (e) { console.error('[upgrade]', e); raw.destroy(); }
   });
   const beat = setInterval(() => { for (const p of players.values()) if (p.ws) { if (!p.ws.alive) p.ws.raw.destroy(); else { p.ws.alive = false; p.ws.ping(); } } else if (!p.match && !(p.cool > Date.now())) players.delete(p.user.id); for (const id of accounts.live.keys()) if (!players.has(id)) accounts.live.delete(id); const now = Date.now(); for (const [k, t] of seen) if (now - t > 60000) seen.delete(k); for (const [k, l] of limits) if (l.end < now) limits.delete(k); }, 12000);
-  const news = setInterval(() => { if (!dirty) return; dirty = false; const s = stats(); for (const p of players.values()) if (!p.match) p.send({ t: 'stats', ...s }); }, 1500);
+  const news = setInterval(() => { if (!dirty) return; dirty = false; const s = stats(); for (const p of players.values()) p.send({ t: 'stats', ...s }); }, 1500);
+  // while people are on the site, bots also play each other, so there is always a real match to follow
+  const shows = new Set(), show = setInterval(() => { for (const m of shows) if (m.phase === 'over') shows.delete(m); if (!hub.bots || env.SHOWS === '0' || shows.size > 1 || ![...seen.values()].some((t) => Date.now() - t < 20000)) return; const g = ['dots', 'darts', 'cups', 'sea'][Math.floor(Math.random() * 4)], a = makeBot(1000); let b = makeBot(1000); while (b.user.name === a.user.name) b = makeBot(1000); a.stake = STAKES[Math.floor(Math.random() * 4)]; shows.add(new Match(hub, [a, b], g)); }, 4000); show.unref();
   beat.unref(); news.unref();
 
   if (port !== null) await new Promise((r) => server.listen(port, '0.0.0.0', r));
   const stop = async () => {
-    if (closing) return; closing = true; clearInterval(beat); clearInterval(news); clearInterval(hub.queue.t);
+    if (closing) return; closing = true; clearInterval(beat); clearInterval(news); clearInterval(show); shows.forEach((m) => m.cancel('')); clearInterval(hub.queue.t);
     const live = new Set([...players.values()].map((p) => p.match).filter(Boolean)); await Promise.allSettled([...live].map((m) => m.settling));
     live.forEach((m) => { if (!m.settling) m.cancel('The server is restarting, so this match does not count.'); });
     for (const p of players.values()) p.ws?.close(1012); server.close(); server.closeAllConnections?.(); db.close();
