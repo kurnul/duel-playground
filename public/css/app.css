@@ -447,3 +447,4 @@ body { padding-bottom: 46px; } #match, #result, body.busy #court { bottom: calc(
 #pit { position: relative; } #pit .burnbox { position: relative; z-index: 1; } .peek { position: absolute; right: clamp(24px, 9vw, 130px); top: clamp(-10px, 1vw, 18px); width: clamp(120px, 17vw, 218px); animation: peek 4.2s ease-in-out infinite alternate; } @keyframes peek { from { transform: translateY(16px) rotate(3deg); } to { transform: translateY(-8px) rotate(-4deg); } }
 .tpot .mascot { width: 128px; animation: rock 1.6s ease-in-out infinite; }
 @media (max-width: 640px) { #pit > .lede, #pit > h2 { max-width: calc(100% - 140px); } .peek { width: 128px; right: 16px; top: clamp(20px, 9vw, 40px); } }
+.mascot.dog .eye { transform-origin: 165px 156px; animation-delay: -1.7s; }
