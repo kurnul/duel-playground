@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Duel Playground</title>
+<meta name="description" content="Press play, meet a stranger, settle it in one quick game.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="preload" href="/fonts/archivo-black.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/app.js"></script>
+</head>
+<body>
+<div id="float" aria-hidden="true"></div>
+<header id="top"></header>
+<aside id="tape" aria-label="Live SOL price"></aside>
+<section id="court" aria-label="The court"></section>
+<main id="page"></main>
+<section id="match" hidden aria-label="Match"></section>
+<section id="result" hidden aria-label="Result"></section>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:2rem">Duel Playground needs JavaScript to run its games.</p></noscript>
+</body>
+</html>

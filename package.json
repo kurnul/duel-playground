@@ -1,0 +1,12 @@
+{
+  "name": "duel-playground",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Real-time 1v1 arcade. No dependencies: needs only Node 22.13 or newer.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  }
+}

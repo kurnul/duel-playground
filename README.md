@@ -1,0 +1,46 @@
+# Duel Playground
+
+Real-time 1v1 arcade. Press Play now, meet a stranger, play one of eight games. There are no bots: if nobody else is searching, you wait.
+
+## Try it on your computer
+Needs Node 22.13 or newer. Nothing to install.
+
+    npm start
+
+Open http://localhost:3000. To play against yourself, open a second window in private browsing (two normal tabs share one player).
+
+## Put it online
+It is one always-on server. Run exactly **one** instance: players and matches live in its memory.
+
+**Render:** push this folder to GitHub, then in Render choose New, Blueprint, and pick the repo. `render.yaml` fills in the rest.
+**Railway, Fly.io or any server:** use the `Dockerfile` and mount a volume at `/data`.
+**Vercel:** import the repo; `vercel.json` and `api/server.js` do the rest. Know the limits: connections are cut after 5 minutes (the site starts a fresh one for each search and reconnects by itself), and under load two players can land on separate copies that cannot match each other. For real traffic, move the game server to one of the hosts above.
+
+### Keep accounts and ranks
+Set these two and all records go to Turso. Without them, records go to a local file, which hosts without a disk erase on each restart.
+
+| Setting | Value |
+|---|---|
+| `TURSO_DATABASE_URL` | `libsql://...turso.io` (use a new database) |
+| `TURSO_AUTH_TOKEN` | the database token |
+| `DB_FILE` | local file path, if not using Turso. Default `./var/duel.db` |
+| `SOLANA_RPC_URL` | your own Solana RPC, such as Helius. The public one is slow and rate limited |
+| `TOKEN_MINT` | the coin's contract address. Shows it on the site and starts the burn counter |
+| `TOKEN_SYMBOL` | default `DUEL` |
+| `TOKEN_START_SUPPLY` | default 1000000000. Use 2000000000 for a pump.fun Mayhem Mode coin |
+| `PORT` | default 3000 |
+| `TRUST_PROXY` | `1` behind a host's proxy, so rate limits see real addresses |
+
+## How it works
+- `server/games/` rules and physics for each game. Browsers send inputs only; the server decides every result.
+- `server/queue.js` matchmaking. The allowed rating gap starts at 120 and widens; after 14 seconds anyone will do.
+- `server/match.js` load check, turn clocks, 25 second reconnect window, forfeits, rematch.
+- `server/ranking.js` rating, season points, XP. The first 5 matches a day against the same person pay in full, the next 5 half, then nothing.
+- `server/sol.js` SOL price from Coinbase Exchange's public data. If it cannot be reached the site says so.
+- `shared/` ranks, unlocks, tables, courses. `public/` the site.
+
+Seasons are calendar months (UTC). `npm test` plays every game through and tries to cheat; it takes about four minutes.
+
+Limits of the anti-cheat: the server blocks forged results, impossible speeds and peeking at hidden information. It cannot tell a very good player from a program that aims well.
+
+The SOL coins are decoration drawn for this site, not Solana's logo. Matches are free and carry no wagers. Wallets made on the site are created and encrypted in the player's browser; the server never receives a key. Word list and font licenses are in `licenses/`.
