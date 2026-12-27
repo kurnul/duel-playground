@@ -10,6 +10,7 @@ import { Accounts, Refusal, publicUser } from './accounts.js';
 import { Ranking } from './ranking.js';
 import { Queue } from './queue.js';
 import { Match } from './match.js';
+import { NAMES } from './bots.js';
 import { randomBytes } from 'node:crypto';
 import { Sol } from './sol.js';
 import { Chain, isKey, signedBy } from './chain.js';
@@ -31,7 +32,7 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
   const setCookie = (req, res, t) => res.setHeader('set-cookie', `dp=${t ?? ''}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${t ? 31536000 : 0}${secure(req) ? '; Secure' : ''}`);
   const sameOrigin = (req) => { const o = req.headers.origin; if (!o) return false; try { return new URL(o).host === req.headers.host || new URL(o).host === req.headers['x-forwarded-host']; } catch { return false; } };
   function limit(key, max, ms) { const now = Date.now(), l = limits.get(key); if (!l || l.end < now) { limits.set(key, { n: 1, end: now + ms }); return; } if (++l.n > max) throw new Refusal('Too many tries. Wait a few minutes.', 429); }
-  const stats = () => ({ online: Math.max([...players.values()].filter((p) => p.ws).length, [...seen.values()].filter((t) => Date.now() - t < 30000).length), feed: hub.feed, played: hub.played, staked: hub.demo, waiting: hub.queue.list.length, playing: [...players.values()].filter((p) => p.match && p.match.phase === 'live').length, now: Date.now(), seasonEnds: seasonEnds(Date.now()) });
+  const stats = () => ({ online: Math.max([...players.values()].filter((p) => p.ws).length, [...seen.values()].filter((t) => Date.now() - t < 30000).length), bots: hub.bots ? NAMES.length : 0, feed: hub.feed, played: hub.played, staked: hub.demo, waiting: hub.queue.list.length, playing: [...players.values()].filter((p) => p.match && p.match.phase === 'live').length, now: Date.now(), seasonEnds: seasonEnds(Date.now()) });
   const body = (req) => new Promise((ok, no) => { let s = ''; req.on('data', (d) => { s += d; if (s.length > 4096) { no(new Refusal('Too much data.', 413)); req.destroy(); } }); req.on('end', () => { try { const v = JSON.parse(s || '{}'); ok(v && typeof v === 'object' ? v : {}); } catch { no(new Refusal('Bad request.')); } }); req.on('error', no); });
 
   // ---- http api ----
