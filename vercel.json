@@ -3,6 +3,10 @@
   "framework": null, "installCommand": "", "buildCommand": "node tools/secret.js && rm -rf static && cp -r public static && cp -r shared static/shared", "outputDirectory": "static",
   "regions": ["iad1"], "fluid": true,
   "functions": { "api/server.js": { "maxDuration": 300, "includeFiles": "{shared,data}/**" } },
+  "redirects": [
+    { "source": "/((?!api/|ws$|healthz$).*)", "has": [{ "type": "host", "value": "duelpark.vercel.app" }], "destination": "https://duelpark.fun/$1", "permanent": false },
+    { "source": "/((?!api/|ws$|healthz$).*)", "has": [{ "type": "host", "value": "duel-playground.vercel.app" }], "destination": "https://duelpark.fun/$1", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/server" }, { "source": "/ws", "destination": "/api/server" }, { "source": "/healthz", "destination": "/api/server" },
     { "source": "/(ranks|locker|wallet)", "destination": "/index.html" }, { "source": "/player/(.*)", "destination": "/index.html" }
