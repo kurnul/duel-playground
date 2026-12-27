@@ -105,8 +105,8 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
   server.on('upgrade', async (req, raw, head) => {
     raw.on('error', () => {});
     try {
-      if (closing || new URL(req.url, 'http://x').pathname !== '/ws' || !sameOrigin(req)) return raw.end('HTTP/1.1 403 Forbidden\r\n\r\n');
-      const user = await accounts.byToken(cookie(req)); if (user) await accounts.purse(user); if (!user) return raw.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      if (closing || !['/ws', '/api/server'].includes(new URL(req.url, 'http://x').pathname) || !sameOrigin(req)) { console.warn('[ws refused]', req.url, req.headers.origin, req.headers.host); return raw.end('HTTP/1.1 403 Forbidden\r\n\r\n'); }
+      let user = await accounts.byToken(cookie(req)); if (!user && env.VERCEL && !env.TURSO_DATABASE_URL && cookie(req)) { limit(`g:${ipOf(req)}`, 60, 36e5); user = await accounts.guest(); console.warn('[ws] unknown player, no shared database: seated as a new guest'); } if (user) await accounts.purse(user); if (!user) return raw.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
       const ws = accept(req, raw, head); if (!ws) return;
       let p = players.get(user.id);
       if (!p) { p = { user, ws: null, match: null, wants: null, send(m) { this.ws?.send(m); } }; players.set(user.id, p); }

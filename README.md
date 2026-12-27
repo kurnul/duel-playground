@@ -17,7 +17,7 @@ It is one always-on server. Run exactly **one** instance: players and matches li
 **Vercel:** import the repo; `vercel.json` and `api/server.js` do the rest. Know the limits: connections are cut after 5 minutes (the site starts a fresh one for each search and reconnects by itself), and under load two players can land on separate copies that cannot match each other. For real traffic, move the game server to one of the hosts above.
 
 ### Keep accounts and ranks
-Set these two and all records go to Turso. Without them, records go to a local file, which hosts without a disk erase on each restart.
+Set these two and all records go to Turso. On Vercel they are required for accounts to last: each copy of the server otherwise keeps its own temporary list. Without them, records go to a local file, which hosts without a disk erase on each restart.
 
 | Setting | Value |
 |---|---|

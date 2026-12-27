@@ -3,3 +3,4 @@ var/
 .env
 *.db*
 .DS_Store
+static/
