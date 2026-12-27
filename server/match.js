@@ -7,13 +7,13 @@ const LOAD_MS = 10000, VERSUS_MS = 3600, GRACE_MS = 25000, REMATCH_MS = 25000, S
 
 export class Match {
   constructor(hub, players, game, rematch = false) {
-    Object.assign(this, { hub, players, game, id: randomUUID(), phase: 'load', ready: [false, false], strikes: [0, 0], grace: [GRACE_MS, GRACE_MS], off: [null, null], timers: new Set(), timer: null, again: [false, false], reactAt: [0, 0], foundAt: Date.now() });
+    Object.assign(this, { hub, players, game, id: randomUUID(), phase: 'load', ready: [false, false], strikes: [0, 0], grace: [GRACE_MS, GRACE_MS], off: [null, null], timers: new Set(), timer: null, again: [false, false], reactAt: [0, 0], foundAt: Date.now(), stake: players.some((p) => (p.user.demo ?? Infinity) < (players.find((q) => !q.bot)?.stake ?? 0)) ? 0 : players.find((q) => !q.bot)?.stake ?? 0 });
     players.forEach((p) => { p.match = this; });
     players.forEach((p, s) => p.send({ t: 'found', rematch, m: this.info(s) }));
     this.loadTimer = setTimeout(() => this.abort(this.ready.map((r) => !r)), LOAD_MS);
     players.forEach((p, s) => { if (!p.ws) this.drop(s); });
   }
-  info(s) { const o = this.players[1 - s]; return { id: this.id, game: this.game, seat: s, foe: publicUser(o.user), me: publicUser(this.players[s].user) }; }
+  info(s) { const o = this.players[1 - s]; return { id: this.id, game: this.game, stake: this.stake, seat: s, foe: publicUser(o.user), me: publicUser(this.players[s].user) }; }
   seat(p) { return this.players.indexOf(p); }
   all(m) { for (const p of this.players) p.send(m); }
 
@@ -24,7 +24,7 @@ export class Match {
     this.players.forEach((p, s) => { p.match = null; if (blame[s]) { p.send({ t: 'aborted', requeued: false }); } else { p.send({ t: 'aborted', requeued: true }); this.hub.queue.add(p, p.wants, true); } });
   }
   begin() {
-    this.phase = 'live'; this.startedAt = Date.now(); const seed = randomInt(2 ** 31), M = this;
+    this.phase = 'live'; this.startedAt = Date.now(); this.held = this.stake > 0; if (this.held) this.pay([-this.stake, -this.stake]); const seed = randomInt(2 ** 31), M = this;
     this.g = new ENGINES[this.game]({
       rng: rngFrom(seed), now: Date.now,
       to: (s, m, loose) => { const p = M.players[s]; if (!loose || (p.ws && p.ws.backlog < 32768)) p.send({ t: 'g', ...m }); },
@@ -37,6 +37,7 @@ export class Match {
     });
     this.players.forEach((p, s) => p.send({ t: 'start', id: this.id, s: this.g.snapshot(s) })); this.safe(() => this.g.start());
   }
+  pay(c) { const go = Promise.all(this.players.map((p, i) => this.hub.accounts.pay(p.user, c[i]))).catch((e) => console.error('[demo]', e)); return go; }
   safe(fn) { try { fn(); } catch (e) { console.error(`[${this.game}]`, e); this.cancel('Something broke on our side, so this match does not count.'); } }
 
   // ---- clocks. A turn clock pauses while its player is disconnected ----
@@ -78,14 +79,15 @@ export class Match {
 
   // ---- the end ----
   stop() { this.phase = 'over'; clearTimeout(this.timer); clearTimeout(this.loadTimer); this.timers.forEach(clearTimeout); this.timers.clear(); this.off.forEach((o) => o && clearTimeout(o.t)); }
-  cancel(why) { if (this.phase === 'over') return; this.stop(); this.players.forEach((p) => { p.match = null; p.send({ t: 'void', why }); }); }
+  cancel(why) { if (this.phase === 'over') return; this.stop(); if (this.held) { this.held = false; this.pay([this.stake, this.stake]); } this.players.forEach((p) => { p.match = null; p.send({ t: 'void', why }); }); }
   async finish(winner, reason, detail = null, forfeit = null) {
     if (this.phase === 'over') return;
     const score = this.g.score(); this.stop(); const users = this.players.map((p) => p.user); let res;
-    this.settling = this.hub.ranking.settle({ id: this.id, game: this.game, users, score, winner, forfeit, reason, secs: Math.round((Date.now() - this.startedAt) / 1000) });
+    const bot = users.some((u) => u.bot), won = [0, 1].map((s) => (winner === null ? 0 : winner === s ? this.stake : -this.stake)); if (this.held) { this.held = false; this.pay(won.map((w) => w + this.stake)); }
+    this.settling = bot ? Promise.resolve(users.map((u) => ({ practice: true, points: 0, xp: 0, mmr: [u.mmr, u.mmr], xpAt: [u.xp, u.xp], streak: 0, repeat: 1, unlocks: [] }))) : this.hub.ranking.settle({ id: this.id, game: this.game, users, score, winner, forfeit, reason, secs: Math.round((Date.now() - this.startedAt) / 1000) });
     try { res = await this.settling; } catch (e) { console.error('[settle]', e); this.players.forEach((p) => { p.match = null; p.send({ t: 'void', why: 'The result could not be saved, so this match does not count.' }); }); return; }
-    this.settled = true; this.until = Date.now() + REMATCH_MS;
-    this.players.forEach((p, s) => p.send({ t: 'over', winner, score, forfeit, reason: forfeit === s ? { 'Opponent stopped playing': 'You missed two turns in a row', 'Opponent lost connection': 'You lost connection' }[reason] ?? 'You left the match' : reason, detail, gain: res[s], me: publicUser(p.user), foe: publicUser(this.players[1 - s].user), until: this.until }));
+    this.settled = true; this.hub.post({ at: Date.now(), game: this.game, stake: this.stake, winner, p: users.map((u) => ({ name: u.name, avatar: u.avatar, bot: !!u.bot })) }); this.until = Date.now() + REMATCH_MS;
+    this.players.forEach((p, s) => p.send({ t: 'over', winner, score, forfeit, reason: forfeit === s ? { 'Opponent stopped playing': 'You missed two turns in a row', 'Opponent lost connection': 'You lost connection' }[reason] ?? 'You left the match' : reason, detail, gain: res[s], stake: this.stake, demo: won[s], purse: p.user.demo, me: publicUser(p.user), foe: publicUser(this.players[1 - s].user), until: this.until }));
     this.close = setTimeout(() => { for (const s of [0, 1]) this.leaveResult(s, true); }, REMATCH_MS);
     this.players.forEach((p, s) => { if (!p.ws || forfeit === s) this.leaveResult(s); });
   }

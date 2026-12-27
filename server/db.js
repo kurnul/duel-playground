@@ -13,6 +13,7 @@ const SCHEMA = [
   `create table if not exists matches (id text primary key, game text not null, season text not null, a integer not null, b integer not null, sa integer not null, sb integer not null, winner integer not null, reason text not null, da integer not null, db integer not null, secs integer not null, at integer not null)`,
   `create index if not exists m_a on matches (a, at)`, `create index if not exists m_b on matches (b, at)`,
   `create table if not exists wallets (user_id integer primary key, address text not null unique, at integer not null)`,
+  `create table if not exists demo (user_id integer primary key, amount integer not null, won integer not null default 0)`,
   `create index if not exists u_mmr on users (mmr desc)`, `create index if not exists s_pts on season_stats (season, points desc)`, `create index if not exists g_mmr on game_stats (game, mmr desc)`,
 ];
 

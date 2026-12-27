@@ -1,6 +1,6 @@
 # Duel Playground
 
-Real-time 1v1 arcade. Press Play now, meet a stranger, play one of eight games. There are no bots: if nobody else is searching, you wait.
+Real-time 1v1 arcade. Press Play now, meet a stranger, play one of eight games. If nobody else is searching for 10 seconds, a practice bot steps in. Bots are always labeled and never affect ranks (`BOTS=0` turns them off). Wagers use demo SOL, which is play money.
 
 ## Try it on your computer
 Needs Node 22.13 or newer. Nothing to install.
@@ -43,4 +43,4 @@ Seasons are calendar months (UTC). `npm test` plays every game through and tries
 
 Limits of the anti-cheat: the server blocks forged results, impossible speeds and peeking at hidden information. It cannot tell a very good player from a program that aims well.
 
-The SOL coins are decoration drawn for this site, not Solana's logo. Matches are free and carry no wagers. Wallets made on the site are created and encrypted in the player's browser; the server never receives a key. Word list and font licenses are in `licenses/`.
+The SOL coins are decoration drawn for this site, not Solana's logo. Wagers use demo SOL only; no real money moves in a match. Wallets made on the site are created and encrypted in the player's browser; the server never receives a key. Word list and font licenses are in `licenses/`.

@@ -26,6 +26,9 @@ export class Accounts {
     const [r] = await this.db.all('select u.* from sessions s join users u on u.id = s.user_id where s.token = ?', [hash(token)]);
     return this.keep(r);
   }
+  // everyone starts with a random pile of demo SOL
+  async purse(u) { if (u.demo === undefined) { const start = 500 + Math.floor(Math.random() * 2000); await this.db.run('insert into demo (user_id, amount) values (?, ?) on conflict (user_id) do nothing', [u.id, start]); const [r] = await this.db.all('select amount from demo where user_id = ?', [u.id]); u.demo ??= r.amount; } return u.demo; }
+  async pay(u, change) { if (u.bot) return; u.demo += change; await this.db.run('update demo set amount = amount + ?, won = won + ? where user_id = ?', [change, Math.max(0, change), u.id]); }
   async byName(name) { const [r] = await this.db.all('select * from users where name_key = ?', [String(name).toLowerCase()]); return this.keep(r); }
   async session(user) { const t = randomBytes(32).toString('base64url'); await this.db.run('insert into sessions (token, user_id, created) values (?, ?, ?)', [hash(t), user.id, Date.now()]); return t; }
   async guest() {
@@ -56,4 +59,4 @@ export class Accounts {
     await this.db.run(`update users set ${slot} = ? where id = ?`, [id, user.id]); user[slot] = id;
   }
 }
-export const publicUser = (u) => ({ id: u.id, name: u.name, guest: !!u.guest, xp: u.xp, mmr: u.mmr, peak_mmr: u.peak_mmr, wins: u.wins, losses: u.losses, draws: u.draws, streak: u.streak, best_streak: u.best_streak, avatar: u.avatar, card: u.card, trail: u.trail, created: u.created });
+export const publicUser = (u) => ({ id: u.id, name: u.name, guest: !!u.guest, xp: u.xp, mmr: u.mmr, peak_mmr: u.peak_mmr, wins: u.wins, losses: u.losses, draws: u.draws, streak: u.streak, best_streak: u.best_streak, avatar: u.avatar, card: u.card, trail: u.trail, created: u.created, bot: !!u.bot });

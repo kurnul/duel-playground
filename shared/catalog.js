@@ -72,4 +72,7 @@ export function needText(item) {
   return `Reach ${rankOf(n.mmr).label}`;
 }
 
+// demo SOL, counted in hundredths. It is play money.
+export const STAKES = [0, 10, 50, 100, 500], BOT_WAIT = 10;
+export const demo = (n) => (n / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const REACTIONS = ['Nice shot', 'Close one', 'Good game', 'Whoa', 'Oops', 'Bring it'];

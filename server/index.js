@@ -13,7 +13,7 @@ import { Match } from './match.js';
 import { randomBytes } from 'node:crypto';
 import { Sol } from './sol.js';
 import { Chain, isKey, signedBy } from './chain.js';
-import { GAME_IDS, seasonEnds } from '../shared/catalog.js';
+import { GAME_IDS, STAKES, seasonEnds } from '../shared/catalog.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), PROD = process.env.NODE_ENV === 'production', TRUST = process.env.TRUST_PROXY === '1';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff': 'font/woff', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
@@ -21,7 +21,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 export async function serve({ port = Number(process.env.PORT ?? 3000), env = process.env } = {}) {
   const db = await openDb(env), accounts = new Accounts(db), ranking = new Ranking(db), sol = new Sol(), chain = new Chain(env), nonces = new Map(), players = new Map(), limits = new Map(), files = new Map();
   let closing = false, dirty = true;
-  const hub = { ranking, changed() { dirty = true; } };
+  const hub = { ranking, changed() { dirty = true; }, accounts, feed: [], played: 0, demo: 0, bots: env.BOTS !== '0', post(x) { this.feed = [x, ...this.feed].slice(0, 24); this.played++; this.demo += x.stake * 2; } }, seen = new Map();
   hub.queue = new Queue(hub, (two, game) => new Match(hub, two, game));
 
   // ---- helpers ----
@@ -31,16 +31,19 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
   const setCookie = (req, res, t) => res.setHeader('set-cookie', `dp=${t ?? ''}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${t ? 31536000 : 0}${secure(req) ? '; Secure' : ''}`);
   const sameOrigin = (req) => { const o = req.headers.origin; if (!o) return false; try { return new URL(o).host === req.headers.host || new URL(o).host === req.headers['x-forwarded-host']; } catch { return false; } };
   function limit(key, max, ms) { const now = Date.now(), l = limits.get(key); if (!l || l.end < now) { limits.set(key, { n: 1, end: now + ms }); return; } if (++l.n > max) throw new Refusal('Too many tries. Wait a few minutes.', 429); }
-  const stats = () => ({ online: [...players.values()].filter((p) => p.ws).length, waiting: hub.queue.list.length, playing: [...players.values()].filter((p) => p.match && p.match.phase === 'live').length, now: Date.now(), seasonEnds: seasonEnds(Date.now()) });
+  const stats = () => ({ online: Math.max([...players.values()].filter((p) => p.ws).length, [...seen.values()].filter((t) => Date.now() - t < 30000).length), feed: hub.feed, played: hub.played, staked: hub.demo, waiting: hub.queue.list.length, playing: [...players.values()].filter((p) => p.match && p.match.phase === 'live').length, now: Date.now(), seasonEnds: seasonEnds(Date.now()) });
   const body = (req) => new Promise((ok, no) => { let s = ''; req.on('data', (d) => { s += d; if (s.length > 4096) { no(new Refusal('Too much data.', 413)); req.destroy(); } }); req.on('end', () => { try { const v = JSON.parse(s || '{}'); ok(v && typeof v === 'object' ? v : {}); } catch { no(new Refusal('Bad request.')); } }); req.on('error', no); });
 
   // ---- http api ----
-  const mine = async (u) => ({ ...publicUser(u), wallet: (await db.all('select address from wallets where user_id = ?', [u.id]))[0]?.address ?? null });
+  // real visitors only: one entry per person seen in the last half minute
+  const visit = (r) => { const anon = `${r.ip}|${r.req.headers['user-agent']}`; if (r.user) seen.delete(anon); seen.set(r.user ? `u${r.user.id}` : anon, Date.now()); };
+  const mine = async (u) => ({ ...publicUser(u), demo: await accounts.purse(u), wallet: (await db.all('select address from wallets where user_id = ?', [u.id]))[0]?.address ?? null });
   const down = (e) => { console.error('[solana]', e.message); throw new Refusal('Solana did not answer. Try again in a minute.', 503); };
   const api = {
-    'GET /api/me': async (r) => ({ user: r.user && await mine(r.user), match: !!(r.user && players.get(r.user.id)?.match), stats: stats() }),
-    'GET /api/stats': async () => stats(),
-    'POST /api/guest': async (r) => { if (r.user) return { user: publicUser(r.user) }; limit(`g:${r.ip}`, 60, 36e5); const u = await accounts.guest(); setCookie(r.req, r.res, await accounts.session(u)); return { user: publicUser(u) }; },
+    'GET /api/me': async (r) => (visit(r), { user: r.user && await mine(r.user), match: !!(r.user && players.get(r.user.id)?.match), stats: stats() }),
+    'GET /api/stats': async (r) => { visit(r); return stats(); },
+    'POST /api/demo/refill': async (r) => { need(r); limit(`dr:${r.user.id}`, 6, 36e5); if (await accounts.purse(r.user) >= 100) throw new Refusal('You still have demo SOL to play with.'); await accounts.pay(r.user, 500 + Math.floor(Math.random() * 1500)); return { user: await mine(r.user) }; },
+    'POST /api/guest': async (r) => { if (r.user) return { user: await mine(r.user) }; seen.delete(`${r.ip}|${r.req.headers['user-agent']}`); limit(`g:${r.ip}`, 60, 36e5); const u = await accounts.guest(); setCookie(r.req, r.res, await accounts.session(u)); return { user: await mine(u) }; },
     'POST /api/claim': async (r) => { need(r); limit(`c:${r.ip}`, 20, 36e5); await accounts.claim(r.user, r.body.name, r.body.pass); return { user: await mine(r.user) }; },
     'POST /api/login': async (r) => { limit(`l:${r.ip}`, 30, 9e5); limit(`n:${String(r.body.name).toLowerCase().slice(0, 40)}`, 10, 9e5); const u = await accounts.login(r.body.name, r.body.pass); setCookie(r.req, r.res, await accounts.session(u)); return { user: await mine(u) }; },
     'POST /api/logout': async (r) => { await accounts.logout(r.token); setCookie(r.req, r.res, null); if (r.user) players.get(r.user.id)?.ws?.close(4003); return {}; },
@@ -91,7 +94,7 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
 
   // ---- live connections ----
   const on = {
-    queue: (p, m) => { if (p.match?.phase === 'over') p.match.leaveResult(p.match.seat(p)); const w = Array.isArray(m.games) ? GAME_IDS.filter((g) => m.games.includes(g)) : null; hub.queue.add(p, w?.length ? w : null); },
+    queue: (p, m) => { if (p.match?.phase === 'over') p.match.leaveResult(p.match.seat(p)); const w = Array.isArray(m.games) ? GAME_IDS.filter((g) => m.games.includes(g)) : null; p.stake = STAKES.includes(m.stake) && m.stake <= (p.user.demo ?? 0) ? m.stake : 0; hub.queue.add(p, w?.length ? w : null); },
     cancel: (p) => { hub.queue.remove(p); p.send({ t: 'idle' }); },
     ready: (p, m) => p.match?.id === m.id && p.match.setReady(p.match.seat(p)),
     g: (p, m) => p.match?.input(p.match.seat(p), m),
@@ -103,7 +106,7 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
     raw.on('error', () => {});
     try {
       if (closing || new URL(req.url, 'http://x').pathname !== '/ws' || !sameOrigin(req)) return raw.end('HTTP/1.1 403 Forbidden\r\n\r\n');
-      const user = await accounts.byToken(cookie(req)); if (!user) return raw.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      const user = await accounts.byToken(cookie(req)); if (user) await accounts.purse(user); if (!user) return raw.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
       const ws = accept(req, raw, head); if (!ws) return;
       let p = players.get(user.id);
       if (!p) { p = { user, ws: null, match: null, wants: null, send(m) { this.ws?.send(m); } }; players.set(user.id, p); }
@@ -117,11 +120,11 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
         if (Object.hasOwn(on, m.t)) try { on[m.t](p, m); } catch (e) { console.error('[ws]', e); }
       });
       ws.on('close', () => { if (p.ws !== ws) return; p.ws = null; hub.queue.remove(p); if (p.match) p.match.drop(p.match.seat(p)); hub.changed(); });
-      ws.send({ t: 'hello', user: publicUser(user), stats: stats(), match: !!p.match }); hub.changed();
+      seen.set(`u${user.id}`, Date.now()); ws.send({ t: 'hello', user: { ...publicUser(p.user), demo: p.user.demo }, stats: stats(), match: !!p.match }); hub.changed();
       if (p.match) p.match.back(p.match.seat(p));
     } catch (e) { console.error('[upgrade]', e); raw.destroy(); }
   });
-  const beat = setInterval(() => { for (const p of players.values()) if (p.ws) { if (!p.ws.alive) p.ws.raw.destroy(); else { p.ws.alive = false; p.ws.ping(); } } else if (!p.match && !(p.cool > Date.now())) players.delete(p.user.id); for (const id of accounts.live.keys()) if (!players.has(id)) accounts.live.delete(id); const now = Date.now(); for (const [k, l] of limits) if (l.end < now) limits.delete(k); }, 12000);
+  const beat = setInterval(() => { for (const p of players.values()) if (p.ws) { if (!p.ws.alive) p.ws.raw.destroy(); else { p.ws.alive = false; p.ws.ping(); } } else if (!p.match && !(p.cool > Date.now())) players.delete(p.user.id); for (const id of accounts.live.keys()) if (!players.has(id)) accounts.live.delete(id); const now = Date.now(); for (const [k, t] of seen) if (now - t > 60000) seen.delete(k); for (const [k, l] of limits) if (l.end < now) limits.delete(k); }, 12000);
   const news = setInterval(() => { if (!dirty) return; dirty = false; const s = stats(); for (const p of players.values()) if (!p.match) p.send({ t: 'stats', ...s }); }, 1500);
   beat.unref(); news.unref();
 
