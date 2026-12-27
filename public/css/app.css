@@ -381,7 +381,13 @@ body.still *, body.still *::before, body.still *::after { animation-play-state: 
 .burnbox { margin-top: 26px; border-radius: 34px; background: var(--pink); padding: clamp(18px, 3vw, 38px); }
 .ca { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: #fff; border-radius: 22px; padding: 12px 18px; } .ca span { font-weight: 600; color: var(--dim); } code { font: 600 15px ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .burn { display: grid; grid-template-columns: auto 1fr; gap: clamp(18px, 4vw, 48px); align-items: center; margin-top: 26px; } .bn { font: 400 clamp(38px, 8vw, 104px)/1 "Archivo Black"; letter-spacing: -.03em; overflow-wrap: anywhere; }
-.fire { position: relative; width: clamp(84px, 14vw, 170px); aspect-ratio: .8; border: 5px solid var(--ink); border-radius: 26px; background: #fff; overflow: hidden; } .fire i { position: absolute; inset: auto 0 0; background: #ff8a3d; } .fire .coin { position: absolute; left: 25%; width: 50%; animation: tumble-in 2.4s ease-in infinite; } @keyframes tumble-in { from { transform: translateY(-110%) rotate(0); } to { transform: translateY(260%) rotate(1turn); } }
+.fire { position: relative; width: clamp(120px, 20vw, 250px); aspect-ratio: .86; border: 5px solid var(--ink); border-radius: 30px; background: #fff4e2; overflow: hidden; }
+.fire .drop { position: absolute; top: 0; width: 30%; animation: drop 2.6s ease-in infinite; } .fire .drop .coin { width: 100%; }
+.fire svg:not(.coin) { position: absolute; left: -8%; bottom: 0; width: 116%; transform-origin: 50% 100%; } .fire .f1 { height: 62%; fill: #ff6f61; animation: flame .62s ease-in-out infinite alternate; } .fire .f2 { height: 46%; fill: #ff9f43; animation: flame .47s -.2s ease-in-out infinite alternate-reverse; } .fire .f3 { height: 28%; fill: var(--sun); animation: flame .39s -.1s ease-in-out infinite alternate; }
+.fire i { position: absolute; bottom: 38%; width: 9px; height: 9px; border-radius: 50%; background: #ff9f43; animation: ember 1.8s linear infinite; } .bn { font-variant-numeric: tabular-nums; }
+@keyframes drop { from { transform: translateY(-130%) rotate(-20deg); } 72% { opacity: 1; } to { transform: translateY(300%) rotate(200deg) scale(.5); opacity: 0; } }
+@keyframes flame { from { transform: scaleY(.84) skewX(-5deg); } to { transform: scaleY(1.1) skewX(5deg); } }
+@keyframes ember { from { transform: translateY(0) scale(1); opacity: 1; } to { transform: translate(14px, -130px) scale(.2); opacity: 0; } }
 .keybox { background: var(--slab); color: var(--ink) !important; border-radius: 16px; padding: 14px; margin-top: 12px; } #w-form { display: grid; gap: 12px; margin-top: 14px; }
 @media (max-width: 640px) { #top nav a { padding: 8px 7px; font-size: 14px; } }
 /* demo wagers and the live feed */
@@ -421,3 +427,5 @@ body { padding-bottom: 46px; } #match, #result, body.busy #court { bottom: calc(
 #ca > span, #ca button { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; color: inherit; font: inherit; background: none; border: 0; border-radius: inherit; } #ca button { cursor: pointer; }
 #ca b { color: var(--sun); } #ca u { text-underline-offset: 3px; } #ca .full { display: none; }
 @media (min-width: 1100px) { #ca .full { display: inline; } #ca .cut { display: none; } }
+
+@media (max-width: 640px) { .burn { grid-template-columns: 1fr; text-align: center; } .fire { width: 100%; aspect-ratio: 1.5; } .fire .drop { width: 20%; } .bn { font-size: min(13vw, 60px); white-space: nowrap; } }

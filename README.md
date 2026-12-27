@@ -25,9 +25,8 @@ Set these two and all records go to Turso. On Vercel they are required for accou
 | `TURSO_AUTH_TOKEN` | the database token |
 | `DB_FILE` | local file path, if not using Turso. Default `./var/duel.db` |
 | `SOLANA_RPC_URL` | your own Solana RPC, such as Helius. The public one is slow and rate limited |
-| `TOKEN_MINT` | the coin's contract address. Shows it on the site and starts the burn counter |
+| `TOKEN_MINT` | the coin's contract address. Shows it at the top of every page and in the coin section |
 | `TOKEN_SYMBOL` | default `DUEL` |
-| `TOKEN_START_SUPPLY` | default 1000000000. Use 2000000000 for a pump.fun Mayhem Mode coin |
 | `PORT` | default 3000 |
 | `TRUST_PROXY` | `1` behind a host's proxy, so rate limits see real addresses |
 
