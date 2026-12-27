@@ -31,6 +31,8 @@ export const tokenBox = () => '<div class="burnbox" id="tok"><p class="empty">Lo
 const big = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 let shown = 0;
 function climb(to) { const n = $('.bn'), from = shown, t0 = performance.now(); shown = to; if (!n || to <= from) return; (function f() { const k = Math.min(1, (performance.now() - t0) / 1200); n.textContent = big(from + (to - from) * k); if (k < 1 && n.isConnected) requestAnimationFrame(f); })(); }
+// the contract address at the top of every page. TOKEN_MINT sets it here and in the coin section together
+export async function drawCa() { let t; try { t = await api('/api/token'); } catch { return; } const el = $('#ca'); if (!t.mint) { el.innerHTML = '<span><b>CA</b> Coming soon</span>'; return; } el.innerHTML = `<button data-copy="${esc(t.mint)}" title="${esc(t.mint)}" aria-label="Copy the contract address ${esc(t.mint)}"><b>CA</b> <span class="full">${esc(t.mint)}</span><span class="cut">${esc(short(t.mint))}</span> <u>Copy</u></button>`; }
 export async function drawToken() {
   const el = $('#tok'); if (!el) return; let t; try { t = await api('/api/token'); } catch { t = { down: true, symbol: 'DUEL', start: 1e9 }; } if (!el.isConnected) return; const p = t.live ? t.burned / t.start * 100 : 0;
   el.innerHTML = `<div class="ca"><span>Contract address</span>${t.mint ? `<code>${esc(t.mint)}</code><button class="btn sm" data-copy="${esc(t.mint)}">Copy</button><a class="btn sm" href="https://pump.fun/coin/${esc(t.mint)}" target="_blank" rel="noopener">View on pump.fun</a>` : '<b>Coming soon. The only official address will be shown here.</b>'}</div>
