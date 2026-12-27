@@ -5,7 +5,8 @@ const derive = promisify(scrypt), hash = (t) => createHash('sha256').update(t).d
 const A = 'Quick Lucky Rowdy Sly Turbo Brisk Bold Sharp Rogue Loud Swift Wild Calm Neon Dizzy Salty Clutch Hasty Mellow Steady'.split(' ');
 const B = 'Otter Falcon Badger Comet Pickle Gecko Moose Wasp Panda Lynx Heron Mango Bison Cobra Raven Turnip Yak Marlin Ferret Walnut'.split(' ');
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const BAD = /(fuck|shit|cunt|nigg|fag+[oi0]|rapist|raper?$|nazi|hitler|kike|porn|pedo|admin|moderator|official|duelplayground)/;
+export const guestName = (wide) => `${pick(A)}${pick(B)}${Math.floor(10 + Math.random() * (wide ? 9990 : 90))}`;
+const BAD = /(fuck|shit|cunt|nigg|fag+[oi0]|rapist|raper?$|nazi|hitler|kike|porn|pedo|admin|moderator|official|duelplayground|duelpark)/;
 export class Refusal extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 
 export function checkName(name) {
@@ -33,7 +34,7 @@ export class Accounts {
   async session(user) { const t = randomBytes(32).toString('base64url'); await this.db.run('insert into sessions (token, user_id, created) values (?, ?, ?)', [hash(t), user.id, Date.now()]); return t; }
   async guest() {
     for (let i = 0; i < 8; i++) {
-      const name = `${pick(A)}${pick(B)}${Math.floor(10 + Math.random() * (i > 3 ? 9990 : 90))}`, now = Date.now();
+      const name = guestName(i > 3), now = Date.now();
       const rows = await this.db.all(`insert into users (name, name_key, created, seen, avatar) values (?, ?, ?, ?, ?) on conflict (name_key) do nothing returning *`, [name, name.toLowerCase(), now, now, pick(['bolt', 'die', 'cat', 'eight'])]);
       if (rows[0]) return this.keep(rows[0]);
     }

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: duel-playground
+    name: duel-park
     runtime: node
     plan: free
     buildCommand: "true"

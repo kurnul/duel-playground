@@ -3,7 +3,7 @@ const BASE = process.env.SOL_API ?? 'https://api.exchange.coinbase.com', SPAN = 
 export const RANGES = Object.keys(SPAN);
 export class Sol {
   constructor() { this.cache = new Map(); this.going = new Map(); this.failAt = 0; }
-  async pull(path) { const r = await fetch(BASE + path, { headers: { 'user-agent': 'duel-playground', accept: 'application/json' }, signal: AbortSignal.timeout(7000) }); if (!r.ok) throw new Error(`price source answered ${r.status}`); return r.json(); }
+  async pull(path) { const r = await fetch(BASE + path, { headers: { 'user-agent': 'duel-park', accept: 'application/json' }, signal: AbortSignal.timeout(7000) }); if (!r.ok) throw new Error(`price source answered ${r.status}`); return r.json(); }
   async load(range) {
     const [sec, n] = SPAN[range], rows = await this.pull(`/products/SOL-USD/candles?granularity=${sec}`), t = await this.pull('/products/SOL-USD/ticker'); // rows: [time, low, high, open, close, volume], newest first
     const from = Date.now() / 1000 - sec * n, points = rows.filter((r) => Array.isArray(r) && r.length >= 5 && r.every(Number.isFinite) && r[0] >= from).slice(0, n).reverse(), price = Number(t.price); if (points.length < 2 || !(price > 0)) throw new Error('price source sent nothing usable');

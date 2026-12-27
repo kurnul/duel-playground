@@ -1,14 +1,14 @@
 // Practice opponents. They play by sending the same inputs a person would, and are always shown as bots.
 import { POOL, POCKETS, SEA, HOOP, hoopX, BOARD, boxLines, shipCells } from '../shared/geometry.js';
 import { COURSES } from '../shared/courses.js'; import { AVATARS, CARDS, TRAILS } from '../shared/catalog.js';
-import { putt } from './games/golf.js'; import { solve, NEAR } from './games/words.js';
+import { guestName } from './accounts.js'; import { putt } from './games/golf.js'; import { solve, NEAR } from './games/words.js';
 // the whole roster: these are the bots counted as online, and the only ones that ever turn up
-export const NAMES = 'Biscuit Noodle Waffles Pogo Ziggy Tater Bongo Pebble Jellybean Mochi Sprocket Doodle Pickles Taffy Gizmo Churro Dizzy Bubbles Marbles Skittle Tofu Wobble Nacho Pudding'.split(' ');
-const pick = (a) => a[Math.floor(Math.random() * a.length)], n = (s) => (Math.random() + Math.random() + Math.random() - 1.5) * s; let next = -1;
+export const NAMES = [...(() => { const s = new Set(); while (s.size < 24) s.add(guestName()); return s; })()];
+const pick = (a) => a[Math.floor(Math.random() * a.length)], n = (s) => (Math.random() + Math.random() + Math.random() - 1.5) * s; let next = -1; const busy = new Set();
 export function makeBot(near) {
   const skill = 0.3 + Math.random() * 0.6, id = next--;
-  const p = { bot: true, skill, ws: { backlog: 0 }, match: null, user: { id, bot: true, name: pick(NAMES), guest: 1, xp: 0, mmr: near, peak_mmr: near, wins: 0, losses: 0, draws: 0, streak: 0, best_streak: 0, avatar: pick(AVATARS).id, card: pick(CARDS).id, trail: pick(TRAILS).id, created: 0 } };
-  p.send = (m) => { const M = p.match; if (m.t === 'found') { p.seat = m.m.seat; p.game = m.m.game; p.mem = {}; setTimeout(() => p.match === M && M.setReady(p.seat), 500); } if (m.t === 'rematch' && m.want) setTimeout(() => p.match === M && M.rematch(p.seat), 900); if (m.t === 'g') PLAY[p.game]?.(p, m, (ms, k, x) => setTimeout(() => { if (p.match === M && M.phase === 'live') M.input(p.seat, { k, ...(typeof x === 'function' ? x() : x) }); }, ms)); };
+  const p = { bot: true, skill, ws: { backlog: 0 }, match: null, user: { id, bot: true, name: pick(NAMES.filter((x) => !busy.has(x)).length ? NAMES.filter((x) => !busy.has(x)) : NAMES), guest: 1, xp: 0, mmr: near, peak_mmr: near, wins: 0, losses: 0, draws: 0, streak: 0, best_streak: 0, avatar: pick(AVATARS).id, card: pick(CARDS).id, trail: pick(TRAILS).id, created: 0 } };
+  p.send = (m) => { const M = p.match; if (['over', 'void', 'aborted'].includes(m.t)) busy.delete(p.user.name); if (m.t === 'found') { busy.add(p.user.name); p.seat = m.m.seat; p.game = m.m.game; p.mem = {}; setTimeout(() => p.match === M && M.setReady(p.seat), 500); } if (m.t === 'rematch' && m.want) setTimeout(() => p.match === M && M.rematch(p.seat), 900); if (m.t === 'g') PLAY[p.game]?.(p, m, (ms, k, x) => setTimeout(() => { if (p.match === M && M.phase === 'live') M.input(p.seat, { k, ...(typeof x === 'function' ? x() : x) }); }, ms)); };
   return p;
 }
 const PLAY = {

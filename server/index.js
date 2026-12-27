@@ -54,7 +54,7 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
     'GET /api/sol': async (r) => { const d = await sol.get(r.q.get('r') ?? 'd'); if (!d) throw new Refusal('The SOL price is not reachable right now.', 503); return d; },
     'GET /api/token': async () => chain.token(),
     'POST /api/wallet/nonce': async (r) => { need(r); limit(`wn:${r.user.id}`, 30, 36e5); const nonce = randomBytes(16).toString('hex'); nonces.set(r.user.id, { nonce, end: Date.now() + 3e5 }); return { nonce }; },
-    'POST /api/wallet/link': async (r) => { need(r); const n = nonces.get(r.user.id); nonces.delete(r.user.id); const a = r.body.address; if (!n || n.end < Date.now()) throw new Refusal('That took too long. Try again.'); if (!isKey(a) || !signedBy(a, `Duel Playground wants to link this wallet.\n\nWallet: ${a}\nCode: ${n.nonce}\n\nThis only proves the wallet is yours. It moves no money.`, r.body.sig)) throw new Refusal('The wallet signature did not match.'); await db.batch([['delete from wallets where address = ? or user_id = ?', [a, r.user.id]], ['insert into wallets (user_id, address, at) values (?, ?, ?)', [r.user.id, a, Date.now()]]]); return { user: await mine(r.user) }; },
+    'POST /api/wallet/link': async (r) => { need(r); const n = nonces.get(r.user.id); nonces.delete(r.user.id); const a = r.body.address; if (!n || n.end < Date.now()) throw new Refusal('That took too long. Try again.'); if (!isKey(a) || !signedBy(a, `Duel Park wants to link this wallet.\n\nWallet: ${a}\nCode: ${n.nonce}\n\nThis only proves the wallet is yours. It moves no money.`, r.body.sig)) throw new Refusal('The wallet signature did not match.'); await db.batch([['delete from wallets where address = ? or user_id = ?', [a, r.user.id]], ['insert into wallets (user_id, address, at) values (?, ?, ?)', [r.user.id, a, Date.now()]]]); return { user: await mine(r.user) }; },
     'POST /api/wallet/unlink': async (r) => { need(r); await db.run('delete from wallets where user_id = ?', [r.user.id]); return { user: await mine(r.user) }; },
     'GET /api/wallet/balance': async (r) => { need(r); limit(`wb:${r.user.id}`, 60, 6e5); const a = r.q.get('a'); if (!isKey(a)) throw new Refusal('Not a Solana address.'); try { return { lamports: (await chain.rpc('getBalance', [a])).value }; } catch (e) { down(e); } },
     'GET /api/wallet/blockhash': async (r) => { need(r); limit(`wh:${r.user.id}`, 30, 6e5); try { return { blockhash: (await chain.rpc('getLatestBlockhash', [{ commitment: 'confirmed' }])).value.blockhash }; } catch (e) { down(e); } },
@@ -141,6 +141,6 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
   return { server, port: server.address()?.port, stop, hub, players, db, kind: db.kind };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const s = await serve(); console.log(`Duel Playground is open on http://localhost:${s.port}  (${s.kind})`);
+  const s = await serve(); console.log(`Duel Park is open on http://localhost:${s.port}  (${s.kind})`);
   for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { await s.stop(); process.exit(0); });
 }
