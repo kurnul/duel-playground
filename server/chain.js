@@ -4,8 +4,8 @@ const AB = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz', INCINER
 export function b58dec(s) { if (typeof s !== 'string' || s.length > 100 || !/^[1-9A-HJ-NP-Za-km-z]+$/.test(s)) return null; const o = [0]; for (const ch of s) { let c = AB.indexOf(ch); for (let i = 0; i < o.length; i++) { c += o[i] * 58; o[i] = c & 255; c >>= 8; } while (c) { o.push(c & 255); c >>= 8; } } let z = 0; while (s[z] === '1') z++; while (o.length && o.at(-1) === 0) o.pop(); return Buffer.from([...Array(z).fill(0), ...o.reverse()]); }
 export const isKey = (s) => b58dec(s)?.length === 32;
 export function signedBy(address, text, sig64) { try { const k = b58dec(address), sig = Buffer.from(String(sig64), 'base64'); if (k?.length !== 32 || sig.length !== 64) return false; return verify(null, Buffer.from(text), createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), k]), format: 'der', type: 'spki' }), sig); } catch { return false; } }
-// The Duel Park coin. The address is public before launch; the Buy buttons already go to its page. Flip released to true on launch day to drop the not released note and start the burn score.
-export const COIN = { mint: 'parkt3tyLFdYYCNVvAYQRJ8gBgpkoykVsEq1xBmWuco', buy: 'https://pump.fun/coin/parkt3tyLFdYYCNVvAYQRJ8gBgpkoykVsEq1xBmWuco', released: true };
+// The Duel Park coin. On launch day, put in the new address and its pump.fun page, and set released to true. Until then the site says Coming soon.
+export const COIN = { mint: null, buy: null, released: false };
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana', SPARE = 'https://solana-rpc.publicnode.com';
 export class Chain {
   constructor(env = process.env) { this.url = env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'; const own = isKey(env.TOKEN_MINT); this.mint = own ? env.TOKEN_MINT : COIN.mint; this.out = env.TOKEN_RELEASED ? env.TOKEN_RELEASED === '1' : own || COIN.released; this.start = Number(env.TOKEN_START_SUPPLY) || 1e9; this.symbol = (env.TOKEN_SYMBOL || 'DUEL').slice(0, 12); this.buy = /^https:\/\/[^\s"'<>]+$/.test(env.TOKEN_BUY_URL ?? '') ? env.TOKEN_BUY_URL : own ? `https://pump.fun/coin/${this.mint}` : COIN.buy; this.cache = null; }
@@ -21,7 +21,7 @@ export class Chain {
   async any(method, params) { try { return await this.rpc(method, params); } catch (e) { const r = await fetch(SPARE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(9000) }), d = await r.json().catch(() => null); if (!d?.result) throw e; return d.result; } }
   // how much of the coin one wallet holds. Kept for a minute
   held = new Map();
-  async holding(a) { const h = this.held.get(a); if (h && Date.now() - h.at < 60e3) return h.n; const r = await this.any('getTokenAccountsByOwner', [a, { mint: this.mint }, { encoding: 'jsonParsed' }]), n = r.value.reduce((t, x) => t + Number(x.account.data.parsed.info.tokenAmount.uiAmountString), 0); if (this.held.size > 5000) this.held.clear(); this.held.set(a, { n, at: Date.now() }); return n; }
+  async holding(a) { if (!this.mint || !this.out) return 0; const h = this.held.get(a); if (h && Date.now() - h.at < 60e3) return h.n; const r = await this.any('getTokenAccountsByOwner', [a, { mint: this.mint }, { encoding: 'jsonParsed' }]), n = r.value.reduce((t, x) => t + Number(x.account.data.parsed.info.tokenAmount.uiAmountString), 0); if (this.held.size > 5000) this.held.clear(); this.held.set(a, { n, at: Date.now() }); return n; }
 
   // ---- the arena: who holds, what they just did, and the price chart. Each part can fail without taking the others down ----
   async gt(path) { const r = await fetch(GT + path, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`GeckoTerminal answered ${r.status}`); return (await r.json()).data; }
