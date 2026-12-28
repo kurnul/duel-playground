@@ -8,8 +8,10 @@ export const GAMES = {
   words:  { name: 'Word Hunt',     short: 'Word Hunt', mode: 'live',  blurb: 'One board, 80 seconds, longest words win.', how: 'Drag through touching letters to spell words of three letters or more.' },
   sea:    { name: 'Sea Battle',    short: 'Sea Battle',mode: 'turns', blurb: 'Hide your fleet. Hit and you fire again.', how: 'Drag ships to move them and tap to turn them. Then tap the enemy grid to fire.' },
   dots:   { name: 'Dots & Boxes',  short: 'Dots',      mode: 'turns', blurb: 'Close a box, claim it, move again.', how: 'Tap between two dots to draw a line. Finish a box to claim it.' },
+  // the main event. Added last because saved progress stores games by their place in this list
+  pets:   { name: 'Pet Battle',    short: 'Pet Battle',mode: 'live',  blurb: 'Pick a move in secret. Last pet standing wins.', how: 'Pounce beats Treat. Guard beats Pounce. Three stars charge a Mega.' },
 };
-export const GAME_IDS = Object.keys(GAMES);
+export const GAME_IDS = Object.keys(GAMES), MINI = GAME_IDS.filter((g) => g !== 'pets');
 
 // ---- rank -------------------------------------------------------------------
 export const START_MMR = 1000;
@@ -37,12 +39,13 @@ export const seasonEnds = (ms) => { const d = new Date(ms); return Date.UTC(d.ge
 
 // ---- cosmetics ----------------------------------------------------------------
 // need: {level} | {wins} | {streak} | {mmr}. Nothing is for sale.
+// The pets. Ids are older than the names, because saved players still use them.
 export const AVATARS = [
-  { id: 'bolt', name: 'Bolt' }, { id: 'die', name: 'Die' }, { id: 'cat', name: 'Alley cat' }, { id: 'eight', name: 'Eight' },
-  { id: 'cup', name: 'Cup', need: { level: 2 } }, { id: 'stick', name: 'Joystick', need: { level: 3 } }, { id: 'flame', name: 'Hot hand', need: { streak: 3 } },
-  { id: 'planet', name: 'Planet', need: { level: 5 } }, { id: 'eye', name: 'Eye', need: { wins: 10 } }, { id: 'robot', name: 'Robot', need: { level: 8 } },
-  { id: 'skull', name: 'Skull', need: { streak: 5 } }, { id: 'rocket', name: 'Rocket', need: { level: 12 } }, { id: 'shark', name: 'Shark', need: { wins: 50 } },
-  { id: 'gem', name: 'Prism', need: { mmr: 1350 } }, { id: 'crown', name: 'Crown', need: { streak: 10 } }, { id: 'peak', name: 'Apex', need: { mmr: 1700 } },
+  { id: 'die', name: 'Mochi' }, { id: 'cat', name: 'Tango' }, { id: 'pup', name: 'Biscuit' }, { id: 'bolt', name: 'Zip' }, { id: 'eight', name: 'Octo' },
+  { id: 'cup', name: 'Bubs', need: { level: 2 } }, { id: 'stick', name: 'Ribbit', need: { level: 3 } }, { id: 'flame', name: 'Ember', need: { streak: 3 } },
+  { id: 'planet', name: 'Axel', need: { level: 5 } }, { id: 'eye', name: 'Hoot', need: { wins: 10 } }, { id: 'robot', name: 'Peanut', need: { level: 8 } },
+  { id: 'skull', name: 'Bao', need: { streak: 5 } }, { id: 'rocket', name: 'Drago', need: { level: 12 } }, { id: 'shark', name: 'Chomp', need: { wins: 50 } },
+  { id: 'gem', name: 'Prism', need: { mmr: 1350 } }, { id: 'crown', name: 'Rory', need: { streak: 10 } }, { id: 'peak', name: 'Nova', need: { mmr: 1700 } },
 ];
 export const CARDS = [
   { id: 'court', name: 'Court' }, { id: 'stripe', name: 'Stripes', need: { level: 2 } }, { id: 'check', name: 'Checkers', need: { level: 4 } },

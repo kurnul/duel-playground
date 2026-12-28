@@ -5,13 +5,22 @@ import { guestName } from './accounts.js'; import { putt } from './games/golf.js
 // the whole roster: these are the bots counted as online, and the only ones that ever turn up
 export const NAMES = [...(() => { const s = new Set(); while (s.size < 24) s.add(guestName()); return s; })()];
 const pick = (a) => a[Math.floor(Math.random() * a.length)], n = (s) => (Math.random() + Math.random() + Math.random() - 1.5) * s; let next = -1; const busy = new Set();
-export function makeBot(near) {
+export function makeBot(near, power = 1) { // a bot's pet is always as strong as the player's, so it is a fair fight
   const skill = 0.3 + Math.random() * 0.6, id = next--;
-  const p = { bot: true, skill, ws: { backlog: 0 }, match: null, user: { id, bot: true, name: pick(NAMES.filter((x) => !busy.has(x)).length ? NAMES.filter((x) => !busy.has(x)) : NAMES), guest: 1, xp: 0, mmr: near, peak_mmr: near, wins: 0, losses: 0, draws: 0, streak: 0, best_streak: 0, avatar: pick(AVATARS).id, card: pick(CARDS).id, trail: pick(TRAILS).id, created: 0 } };
+  const p = { bot: true, skill, ws: { backlog: 0 }, match: null, user: { id, bot: true, name: pick(NAMES.filter((x) => !busy.has(x)).length ? NAMES.filter((x) => !busy.has(x)) : NAMES), guest: 1, xp: 0, mmr: near, peak_mmr: near, wins: 0, losses: 0, draws: 0, streak: 0, best_streak: 0, avatar: pick(AVATARS).id, card: pick(CARDS).id, trail: pick(TRAILS).id, created: 0, power: power ?? 1 } };
   p.send = (m) => { const M = p.match; if (['over', 'void', 'aborted'].includes(m.t)) busy.delete(p.user.name); if (m.t === 'found') { busy.add(p.user.name); p.seat = m.m.seat; p.game = m.m.game; p.mem = {}; setTimeout(() => p.match === M && M.setReady(p.seat), 500); } if (m.t === 'rematch' && m.want) setTimeout(() => p.match === M && M.rematch(p.seat), 900); if (m.t === 'g') PLAY[p.game]?.(p, m, (ms, k, x) => setTimeout(() => { if (p.match === M && M.phase === 'live') M.input(p.seat, { k, ...(typeof x === 'function' ? x() : x) }); }, ms)); };
   return p;
 }
 const PLAY = {
+  pets(p, m, go) {
+    if (m.e === 'round') { const s = m.s, me = p.seat, r = Math.random(), low = s.hp[1 - me] < 40; let k;
+      if (s.stars[me] >= 3 && Math.random() < 0.45 + p.skill * 0.5) k = 'mega';
+      else if (s.stars[1 - me] >= 3 && r < p.skill * 0.35) k = 'pounce';
+      else if (p.mem.last === 'pounce' && r < p.skill * 0.55) k = 'guard'; else if (p.mem.last === 'guard' && r < p.skill * 0.6) k = 'treat';
+      else k = r < (low ? 0.62 : 0.46) ? 'pounce' : r < 0.74 ? 'treat' : 'guard';
+      go(700 + Math.random() * 2400, 'move', { m: k }); }
+    if (m.e === 'clash') p.mem.last = m.moves[1 - p.seat];
+  },
   pool(p, m, go) {
     if (m.e !== 'turn' || m.s.turn !== p.seat) return; const s = m.s, cue = s.balls[0], g = s.groups[p.seat], on = s.balls.filter((b) => b[3] && b[0]), mine = on.filter((b) => (g === 's' ? b[0] < 8 : g === 't' ? b[0] > 8 : b[0] !== 8)), set = mine.length ? mine : on.filter((b) => b[0] === 8); let best = null;
     for (const b of set) for (const h of POCKETS) { const a = Math.atan2(h.y - b[2], h.x - b[1]), gx = b[1] - Math.cos(a) * 2 * POOL.R, gy = b[2] - Math.sin(a) * 2 * POOL.R, aim = Math.atan2(gy - cue[2], gx - cue[1]), cut = Math.cos(aim - a), d = Math.hypot(gx - cue[1], gy - cue[2]), d2 = Math.hypot(h.x - b[1], h.y - b[2]); if (cut < 0.25) continue; const block = on.filter((o) => o !== b && [[cue[1], cue[2], gx, gy], [b[1], b[2], h.x, h.y]].some(([x, y, X, Y]) => { const l = Math.hypot(X - x, Y - y) || 1, u = ((o[1] - x) * (X - x) + (o[2] - y) * (Y - y)) / l; return u > 0 && u < l && Math.abs((o[1] - x) * (Y - y) - (o[2] - y) * (X - x)) / l < 2 * POOL.R; })).length, score = cut * 120 - d * 0.3 - d2 * 0.5 - block * 200; if (!best || score > best.score) best = { score, aim, p: Math.min(0.8, 0.32 + (d + d2) / 600) }; }

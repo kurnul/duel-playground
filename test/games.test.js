@@ -7,6 +7,7 @@ let s; test.before(async () => { s = await serve({ port: 0 }); }); test.after(()
 const on = (c, f) => c.handlers.push((m) => m.t === 'g' && f(m));
 
 const PLAY = {
+  pets(c) { on(c, async (m) => { if (m.e !== 'round') return; assert.equal(m.s.mine, null); await sleep(30); c.g('move', { m: 'nonsense' }); if (m.s.stars[c.seat] < 3) c.g('move', { m: 'mega' }); c.g('move', { m: m.s.stars[c.seat] >= 3 ? 'mega' : ['pounce', 'treat', 'pounce'][m.s.round % 3] }); }); },
   pool(c) { on(c, async (m) => { if (m.e !== 'turn' || m.s.turn !== c.seat) return; const cue = m.s.balls[0], g = m.s.groups[c.seat], pick = m.s.balls.filter((b) => b[3] && b[0] && (g === 's' ? b[0] < 8 : g === 't' ? b[0] > 8 : b[0] !== 8)), t = pick[Math.floor(Math.random() * pick.length)] ?? m.s.balls[8];
     if (m.s.hand && m.s.breaking) c.g('place', { x: 40, y: POOL.H / 2 }); await sleep(60); c.g('shoot', { a: Math.atan2(t[2] - cue[2], t[1] - cue[1]), p: 0.75, sx: 0, sy: 0 }); }); },
   cups(c) { on(c, async (m) => { if (m.e === 'turn' && m.s.turn === c.seat) { await sleep(50); c.g('throw', { a: (Math.random() - 0.5) * 0.5, p: 0.3 + Math.random() * 0.45 }); } }); },

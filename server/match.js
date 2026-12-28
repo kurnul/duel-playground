@@ -35,7 +35,7 @@ export class Match {
       active: (s) => { M.strikes[s] = 0; },
       strike: (s) => { if (++M.strikes[s] < STRIKES) return false; M.finish(1 - s, 'Opponent stopped playing', null, s); return true; },
       end: (w, why, detail) => M.finish(w, why, detail),
-    });
+    }, this.players.map((p) => p.user.power ?? 1));
     this.players.forEach((p, s) => p.send({ t: 'start', id: this.id, s: this.g.snapshot(s) })); this.safe(() => this.g.start());
   }
   pay(c) { const go = Promise.all(this.players.map((p, i) => this.hub.accounts.pay(p.user, c[i]))).catch((e) => console.error('[demo]', e)); return go; }

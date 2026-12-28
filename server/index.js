@@ -14,7 +14,7 @@ import { NAMES, makeBot } from './bots.js';
 import { randomBytes } from 'node:crypto';
 import { Sol } from './sol.js'; import { Saves } from './saves.js';
 import { Chain, isKey, signedBy } from './chain.js';
-import { GAME_IDS, STAKES, seasonEnds } from '../shared/catalog.js';
+import { GAME_IDS, STAKES, seasonEnds } from '../shared/catalog.js'; import { powerOf } from '../shared/pets.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), PROD = process.env.NODE_ENV === 'production', TRUST = process.env.TRUST_PROXY === '1';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff': 'font/woff', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
@@ -40,7 +40,11 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
   // ---- http api ----
   // real visitors only: one entry per person seen in the last half minute
   const visit = (r) => { const anon = `${r.ip}|${r.req.headers['user-agent']}`; if (r.user) seen.delete(anon); seen.set(r.user ? `u${r.user.id}` : anon, Date.now()); };
-  const mine = async (u) => ({ ...publicUser(u), demo: await accounts.purse(u), wallet: (await db.all('select address from wallets where user_id = ?', [u.id]))[0]?.address ?? null });
+  const walletOf = async (u) => (await db.all('select address from wallets where user_id = ?', [u.id]))[0]?.address ?? null;
+  // a pet is as strong as the coin its owner's linked wallet holds. If Solana does not answer, it keeps the strength it had
+  const strengthen = async (u, address) => { const a = address === undefined ? await walletOf(u) : address; if (!a) { u.power = 1; u.held = 0; return; } try { u.held = await chain.holding(a); u.power = powerOf(u.held, chain.cache?.supply ?? chain.start); } catch (e) { console.error('[holding]', e.message); } };
+  const quick = (job, ms) => Promise.race([job, new Promise((r) => setTimeout(r, ms).unref())]);
+  const mine = async (u) => { const wallet = await walletOf(u); if (wallet) await quick(strengthen(u, wallet), 2500); else { u.power = 1; u.held = 0; } return { ...publicUser(u), demo: await accounts.purse(u), wallet, held: u.held ?? 0 }; };
   const down = (e) => { console.error('[solana]', e.message); throw new Refusal('Solana did not answer. Try again in a minute.', 503); };
   const api = {
     'GET /api/me': async (r) => (visit(r), { user: r.user && await mine(r.user), match: !!(r.user && players.get(r.user.id)?.match), stats: stats() }),
@@ -56,9 +60,11 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
     'GET /api/player': async (r) => { const u = await accounts.byName(r.q.get('name') ?? ''); if (!u) throw new Refusal('No player with that name.', 404); return { user: publicUser(u), ...(await ranking.profile(u)) }; },
     'GET /api/sol': async (r) => { const d = await sol.get(r.q.get('r') ?? 'd'); if (!d) throw new Refusal('The SOL price is not reachable right now.', 503); return d; },
     'GET /api/token': async () => chain.token(),
+    // holders who linked their wallet here show up with their own name and pet
+    'GET /api/arena': async (r) => { limit(`ar:${r.ip}`, 60, 6e4); const { pools, ok, ...a } = await chain.arena(), l = a.holders.map((h) => h.w); if (!l.length) return a; const known = new Map((await db.all(`select w.address, u.name, u.avatar from wallets w join users u on u.id = w.user_id where w.address in (${l.map(() => '?').join()})`, l)).map((k) => [k.address, k])); return { ...a, holders: a.holders.map((h) => { const k = known.get(h.w); return k ? { ...h, name: k.name, pet: k.avatar } : h; }) }; },
     'POST /api/wallet/nonce': async (r) => { need(r); limit(`wn:${r.user.id}`, 30, 36e5); const nonce = randomBytes(16).toString('hex'); nonces.set(r.user.id, { nonce, end: Date.now() + 3e5 }); return { nonce }; },
-    'POST /api/wallet/link': async (r) => { need(r); const n = nonces.get(r.user.id); nonces.delete(r.user.id); const a = r.body.address; if (!n || n.end < Date.now()) throw new Refusal('That took too long. Try again.'); if (!isKey(a) || !signedBy(a, `Duel Park wants to link this wallet.\n\nWallet: ${a}\nCode: ${n.nonce}\n\nThis only proves the wallet is yours. It moves no money.`, r.body.sig)) throw new Refusal('The wallet signature did not match.'); await db.batch([['delete from wallets where address = ? or user_id = ?', [a, r.user.id]], ['insert into wallets (user_id, address, at) values (?, ?, ?)', [r.user.id, a, Date.now()]]]); return { user: await mine(r.user) }; },
-    'POST /api/wallet/unlink': async (r) => { need(r); await db.run('delete from wallets where user_id = ?', [r.user.id]); return { user: await mine(r.user) }; },
+    'POST /api/wallet/link': async (r) => { need(r); const n = nonces.get(r.user.id); nonces.delete(r.user.id); const a = r.body.address; if (!n || n.end < Date.now()) throw new Refusal('That took too long. Try again.'); if (!isKey(a) || !signedBy(a, `Duel Park wants to link this wallet.\n\nWallet: ${a}\nCode: ${n.nonce}\n\nThis only proves the wallet is yours. It moves no money.`, r.body.sig)) throw new Refusal('The wallet signature did not match.'); await db.batch([['delete from wallets where address = ? or user_id = ?', [a, r.user.id]], ['insert into wallets (user_id, address, at) values (?, ?, ?)', [r.user.id, a, Date.now()]]]); chain.held.delete(a); await saves.touch(r.user); return { user: await mine(r.user) }; },
+    'POST /api/wallet/unlink': async (r) => { need(r); await db.run('delete from wallets where user_id = ?', [r.user.id]); await saves.touch(r.user); return { user: await mine(r.user) }; },
     'GET /api/wallet/balance': async (r) => { need(r); limit(`wb:${r.user.id}`, 60, 6e5); const a = r.q.get('a'); if (!isKey(a)) throw new Refusal('Not a Solana address.'); try { return { lamports: (await chain.rpc('getBalance', [a])).value }; } catch (e) { down(e); } },
     'GET /api/wallet/blockhash': async (r) => { need(r); limit(`wh:${r.user.id}`, 30, 6e5); try { return { blockhash: (await chain.rpc('getLatestBlockhash', [{ commitment: 'confirmed' }])).value.blockhash }; } catch (e) { down(e); } },
     'POST /api/wallet/send': async (r) => { need(r); limit(`ws:${r.user.id}`, 20, 6e5); if (typeof r.body.tx !== 'string' || !/^[A-Za-z0-9+/=]{100,1700}$/.test(r.body.tx)) throw new Refusal('Bad transaction.'); try { return { sig: await chain.rpc('sendTransaction', [r.body.tx, { encoding: 'base64', preflightCommitment: 'confirmed' }]) }; } catch (e) { down(e); } },
@@ -110,7 +116,7 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
     raw.on('error', () => {});
     try {
       if (closing || !['/ws', '/api/server'].includes(new URL(req.url, 'http://x').pathname) || !sameOrigin(req)) { console.warn('[ws refused]', req.url, req.headers.origin, req.headers.host); return raw.end('HTTP/1.1 403 Forbidden\r\n\r\n'); }
-      let user = await who(req); if (!user && env.VERCEL && !env.TURSO_DATABASE_URL && cookie(req)) { limit(`g:${ipOf(req)}`, 60, 36e5); user = await accounts.guest(); console.warn('[ws] unknown player, no shared database: seated as a new guest'); } if (user) await accounts.purse(user); if (!user) return raw.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
+      let user = await who(req); if (!user && env.VERCEL && !env.TURSO_DATABASE_URL && cookie(req)) { limit(`g:${ipOf(req)}`, 60, 36e5); user = await accounts.guest(); console.warn('[ws] unknown player, no shared database: seated as a new guest'); } if (user) { await accounts.purse(user); await quick(strengthen(user), 2000); } if (!user) return raw.end('HTTP/1.1 401 Unauthorized\r\n\r\n');
       const ws = accept(req, raw, head); if (!ws) return;
       let p = players.get(user.id);
       if (!p) { p = { user, ws: null, match: null, wants: null, send(m) { this.ws?.send(m); } }; players.set(user.id, p); }
@@ -131,7 +137,7 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
   const beat = setInterval(() => { for (const p of players.values()) if (p.ws) { if (!p.ws.alive) p.ws.raw.destroy(); else { p.ws.alive = false; p.ws.ping(); } } else if (!p.match && !(p.cool > Date.now())) players.delete(p.user.id); for (const id of accounts.live.keys()) if (!players.has(id)) accounts.live.delete(id); const now = Date.now(); for (const [k, t] of seen) if (now - t > 60000) seen.delete(k); for (const [k, l] of limits) if (l.end < now) limits.delete(k); }, 12000);
   const news = setInterval(() => { if (!dirty) return; dirty = false; const s = stats(); for (const p of players.values()) p.send({ t: 'stats', ...s }); }, 1500);
   // while people are on the site, bots also play each other, so there is always a real match to follow
-  const shows = new Set(), show = setInterval(() => { for (const m of shows) if (m.phase === 'over') shows.delete(m); if (!hub.bots || env.SHOWS === '0' || shows.size > 1 || ![...seen.values()].some((t) => Date.now() - t < 20000)) return; const g = ['dots', 'darts', 'cups', 'sea'][Math.floor(Math.random() * 4)], a = makeBot(1000); let b = makeBot(1000); while (b.user.name === a.user.name) b = makeBot(1000); a.stake = STAKES[Math.floor(Math.random() * 4)]; shows.add(new Match(hub, [a, b], g)); }, 4000); show.unref();
+  const shows = new Set(), show = setInterval(() => { for (const m of shows) if (m.phase === 'over') shows.delete(m); if (!hub.bots || env.SHOWS === '0' || shows.size > 1 || ![...seen.values()].some((t) => Date.now() - t < 20000)) return; const g = ['pets', 'pets', 'pets', 'dots', 'cups', 'sea'][Math.floor(Math.random() * 6)], a = makeBot(1000); let b = makeBot(1000); while (b.user.name === a.user.name) b = makeBot(1000); a.stake = STAKES[Math.floor(Math.random() * 4)]; shows.add(new Match(hub, [a, b], g)); }, 4000); show.unref();
   beat.unref(); news.unref();
 
   if (port !== null) await new Promise((r) => server.listen(port, '0.0.0.0', r));

@@ -27,7 +27,7 @@ export class Queue {
         if (g < gap) { gap = g; best = b; }
       }
       if (best) { used.add(a); used.add(best); this.pair(a, best); }
-      else if (this.hub.bots && now - a.since > BOT_WAIT * 1000) { used.add(a); this.pair(a, { p: makeBot(a.p.user.mmr), wants: null }); }
+      else if (this.hub.bots && now - a.since > BOT_WAIT * 1000) { used.add(a); this.pair(a, { p: makeBot(a.p.user.mmr, a.p.user.power), wants: null }); }
     }
   }
   pair(a, b) {

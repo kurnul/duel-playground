@@ -9,7 +9,7 @@
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/server" }, { "source": "/ws", "destination": "/api/server" }, { "source": "/healthz", "destination": "/api/server" },
-    { "source": "/(ranks|locker|wallet)", "destination": "/index.html" }, { "source": "/player/(.*)", "destination": "/index.html" }
+    { "source": "/(arena|ranks|locker|wallet)", "destination": "/index.html" }, { "source": "/player/(.*)", "destination": "/index.html" }
   ],
   "headers": [
     { "source": "/(.*)", "headers": [{ "key": "x-content-type-options", "value": "nosniff" }, { "key": "x-frame-options", "value": "DENY" }, { "key": "referrer-policy", "value": "same-origin" }, { "key": "content-security-policy", "value": "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" }] },

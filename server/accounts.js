@@ -36,7 +36,7 @@ export class Accounts {
   async guest() {
     for (let i = 0; i < 8; i++) {
       const name = guestName(i > 3), now = Date.now();
-      const rows = await this.db.all(`insert into users (name, name_key, created, seen, avatar) values (?, ?, ?, ?, ?) on conflict (name_key) do nothing returning *`, [name, name.toLowerCase(), now, now, pick(['bolt', 'die', 'cat', 'eight'])]);
+      const rows = await this.db.all(`insert into users (name, name_key, created, seen, avatar) values (?, ?, ?, ?, ?) on conflict (name_key) do nothing returning *`, [name, name.toLowerCase(), now, now, pick(['die', 'cat', 'pup', 'bolt', 'eight'])]);
       if (rows[0]) return this.keep(rows[0]);
     }
     throw new Refusal('Could not create a player. Try again.', 503);
@@ -67,4 +67,4 @@ export class Accounts {
     await this.db.run(`update users set ${slot} = ? where id = ?`, [id, user.id]); user[slot] = id; await this.saves?.touch(user);
   }
 }
-export const publicUser = (u) => ({ id: u.id, name: u.name, guest: !!u.guest, xp: u.xp, mmr: u.mmr, peak_mmr: u.peak_mmr, wins: u.wins, losses: u.losses, draws: u.draws, streak: u.streak, best_streak: u.best_streak, avatar: u.avatar, card: u.card, trail: u.trail, created: u.created, bot: !!u.bot });
+export const publicUser = (u) => ({ id: u.id, name: u.name, guest: !!u.guest, xp: u.xp, mmr: u.mmr, peak_mmr: u.peak_mmr, wins: u.wins, losses: u.losses, draws: u.draws, streak: u.streak, best_streak: u.best_streak, avatar: u.avatar, card: u.card, trail: u.trail, created: u.created, bot: !!u.bot, power: u.power ?? 1 });

@@ -1,6 +1,11 @@
 # Duel Park
 
-Real-time 1v1 arcade. Press Play now, meet a stranger, play one of eight games. If nobody else is searching for 10 seconds, a practice bot steps in. The site says that matches include bots, and bots never affect ranks (`BOTS=0` turns them off). Wagers use demo SOL, which is play money.
+Pets that fight. Press Play now, meet a stranger, and battle for the pot. Eight mini-games are still here too. If nobody else is searching for 10 seconds, a bot steps in. The site says that matches include bots, and bot matches count for rank (`BOTS=0` turns bots off). Wagers use demo SOL, which is play money.
+
+- **Pet battle** (`server/games/pets.js`, rules in `shared/pets.js`): both sides pick a move in secret, then both happen at once.
+- **Strength 1 to 10** comes from how much of the coin the player's linked wallet holds. It adds up to 45% health and 27% damage, in pet battles only.
+- **The arena** (`public/js/arena.js`, data in `server/chain.js`): every holder is a pet, in front of the coin's chart. Holders come from Solana, price and trades from GeckoTerminal. Axiom has no public feed, so the site links to it. Without a Helius address in `SOLANA_RPC_URL`, only the 20 biggest holders can be listed.
+- **The pets** are drawn in `public/js/pets.js`.
 
 ## Try it on your computer
 Needs Node 22 (22.13 or newer). Nothing to install.

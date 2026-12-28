@@ -1,6 +1,6 @@
 // Canvas host shared by the eight games: sizing, one draw loop, pointer input, replay helpers.
 import { sfx } from './sfx.js';
-export const C = { road: '#ffffff', slab: '#e8f1fd', slab2: '#c9d9f0', chalk: '#22305c', white: '#ffffff', dim: '#5c6a91', lime: '#1f8be6', me: '#7cc6ff', vio: '#ff9ccb', violet: '#e8488f', ink: '#22305c', sun: '#ffd93b', edge: '#8cc6f5' };
+export const C = { road: '#ffffff', slab: '#e8f1fd', slab2: '#c9d9f0', chalk: '#2a1259', white: '#ffffff', dim: '#5c6a91', lime: '#1f8be6', me: '#7cc6ff', vio: '#ff9ccb', violet: '#e8488f', ink: '#2a1259', sun: '#ffd93b', edge: '#8cc6f5' };
 export const BLACK = '"Archivo Black","Arial Black",sans-serif', TEXT = '"DM Sans",system-ui,sans-serif';
 export class Stage {
   constructor(host) {

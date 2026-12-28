@@ -10,8 +10,8 @@ export class Saves {
   async rev(u) { return (u.rev ??= (await this.db.all('select rev from saves where user_id = ?', [u.id]))[0]?.rev ?? 0); }
   async seal(u, token) {
     if (!this.key || !token || u.bot) return undefined; const season = seasonId(Date.now());
-    const [games, [s]] = await Promise.all([this.db.all('select game, mmr, wins, losses, draws from game_stats where user_id = ?', [u.id]), this.db.all('select points, wins, losses from season_stats where season = ? and user_id = ?', [season, u.id])]);
-    const b = Buffer.from(JSON.stringify({ t: hash(token).slice(0, 32), r: await this.rev(u), n: u.name, d: u.demo ?? null, u: COLS.map((c) => u[c]), g: games.map((g) => [GAME_IDS.indexOf(g.game), g.mmr, g.wins, g.losses, g.draws]), s: s ? [season, s.points, s.wins, s.losses] : null })).toString('base64url'); return `${b}.${this.mac(b)}`;
+    const [games, [s], [w]] = await Promise.all([this.db.all('select game, mmr, wins, losses, draws from game_stats where user_id = ?', [u.id]), this.db.all('select points, wins, losses from season_stats where season = ? and user_id = ?', [season, u.id]), this.db.all('select address from wallets where user_id = ?', [u.id])]);
+    const b = Buffer.from(JSON.stringify({ t: hash(token).slice(0, 32), r: await this.rev(u), n: u.name, d: u.demo ?? null, u: COLS.map((c) => u[c]), g: games.map((g) => [GAME_IDS.indexOf(g.game), g.mmr, g.wins, g.losses, g.draws]), s: s ? [season, s.points, s.wins, s.losses] : null, w: w?.address ?? null })).toString('base64url'); return `${b}.${this.mac(b)}`;
   }
   open(text, token) {
     if (!this.key || !text || !token || text.length > 4000) return null; const [b, m, x] = text.split('.'); if (!m || x) return null;
@@ -34,6 +34,7 @@ export class Saves {
     if (s.d !== null) w.push(['insert into demo (user_id, amount) values (?, ?) on conflict (user_id) do update set amount = excluded.amount', [u.id, s.d]]);
     for (const [g, ...v] of s.g) if (GAME_IDS[g]) w.push(['insert into game_stats (user_id, game, mmr, wins, losses, draws) values (?,?,?,?,?,?) on conflict (user_id, game) do update set mmr=excluded.mmr, wins=excluded.wins, losses=excluded.losses, draws=excluded.draws', [u.id, GAME_IDS[g], ...v]]);
     if (s.s) w.push(['insert into season_stats (season, user_id, points, wins, losses) values (?,?,?,?,?) on conflict (season, user_id) do update set points=excluded.points, wins=excluded.wins, losses=excluded.losses', [s.s[0], u.id, ...s.s.slice(1)]]);
+    if (s.w !== undefined) { w.push(['delete from wallets where user_id = ? or address = ?', [u.id, s.w ?? '']]); if (s.w) w.push(['insert into wallets (user_id, address, at) values (?, ?, ?)', [u.id, s.w, Date.now()]]); } // the linked wallet travels too, since it makes the pet stronger
     await this.db.batch(w);
   }
 }
