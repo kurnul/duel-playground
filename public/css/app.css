@@ -473,3 +473,4 @@ main { display: grid; gap: clamp(84px, 9vw, 120px); padding: clamp(84px, 9vw, 12
 .tfight { background: #8a4dff; } .tfight span { position: absolute; bottom: 14px; width: 40%; transition: transform .4s; } .tme { left: 6%; } .tfoe { right: 6%; } .tfight.bop .tme { animation: tbop .42s; } .tfight.bop .tfoe { animation: tow .42s .12s; } @keyframes tbop { 45% { transform: translateX(85%) translateY(-12%) rotate(14deg); } } @keyframes tow { 40% { transform: translateX(18%) rotate(14deg); } } .tfoe.down { transform: rotate(88deg) translate(4%, -14%); }
 #top .btn { white-space: nowrap; }
 @media (max-width: 640px) { #top:has(.mini) .logo { display: none; } #top:has(.mini) nav { margin-right: auto; } .g-pets .plate .sc { display: none; } }
+@media (max-width: 480px) { #top { padding: 0 10px; } #top nav a { padding: 8px 6px; font-size: 13.5px; } #top:not(:has(.mini)) #mute { display: none; } #top .btn.sm { padding: 0 12px; font-size: 13.5px; } }
