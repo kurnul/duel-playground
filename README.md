@@ -1,4 +1,4 @@
-# Duel Park
+# Pawnch
 
 Pets that fight. Press Play now, meet a stranger, and battle for the pot. Eight mini-games are still here too. If nobody else is searching for 10 seconds, a bot steps in. The site says that matches include bots, and bot matches count for rank (`BOTS=0` turns bots off). Bots adjust to each player's record, aiming for the player to win about 4 in 10 (`toughFor` in `server/bots.js`). That is only for play money: turn bots off before any real wagers. Wagers use demo SOL, which is play money.
 
@@ -33,8 +33,8 @@ Set these two and all records go to Turso. On Vercel they are required for accou
 | `SOLANA_RPC_URL` | your own Solana RPC, such as Helius. The public one is slow and rate limited |
 | `TOKEN_RELEASED` | `1` or `0`. Turns the not released note off and the burn score on. Default: `released` in `server/chain.js` |
 | `TOKEN_MINT` | the coin's contract address. Shows it on the site and starts the total burned counter |
-| `TOKEN_BUY_URL` | where the Buy Duel Park buttons go. Default: the coin's pump.fun page |
-| `TOKEN_SYMBOL` | default `DUEL` |
+| `TOKEN_BUY_URL` | where the Buy Pawnch buttons go. Default: the coin's pump.fun page |
+| `TOKEN_SYMBOL` | default `PAWNCH` |
 | `TOKEN_START_SUPPLY` | default 1000000000. Use 2000000000 for a pump.fun Mayhem Mode coin |
 | `PORT` | default 3000 |
 | `TRUST_PROXY` | `1` behind a host's proxy, so rate limits see real addresses |

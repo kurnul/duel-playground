@@ -9,6 +9,6 @@ export function tour() {
   function two() {
     if (!d.isConnected) return; show(2, 'Bop the other pet', `<div class="tfield tfight"><span class="tme">${mascot('', { gloves: true, mood: 'mad' })}</span><span class="tfoe">${pet('stick', { gloves: true, mood: 'mad' })}</span></div><button class="btn go" id="tbop">Pounce!</button>`); const b = $('#tbop', d); let n = 0; b.onclick = () => { if (n > 2) return; n++; const f = $('.tfight', d); f.classList.remove('bop'); void f.offsetWidth; f.classList.add('bop'); sfx.play('whoosh'); setTimeout(() => sfx.play('thunk'), 160); if (n === 3) { b.disabled = true; setTimeout(() => { $('.tfoe', d).innerHTML = pet('stick', { gloves: true, mood: 'ko' }); $('.tfoe', d).classList.add('down'); sfx.play('big'); }, 200); setTimeout(three, 1150); } else b.textContent = n === 1 ? 'Again!' : 'One more!'; }; b.focus();
   }
-  function three() { if (!d.isConnected) return; show(3, 'Beat them, take the pot', `<div class="tpot">${mascot('', { mood: 'happy' })}<p>You both put a wager in the pot. Last pet standing keeps it all.</p></div><button class="btn go" id="tgo">Enter Duel Park</button>`); $('#tgo').onclick = () => { sfx.play('good'); end(); }; $('#tgo').focus(); }
+  function three() { if (!d.isConnected) return; show(3, 'Beat them, take the pot', `<div class="tpot">${mascot('', { mood: 'happy' })}<p>You both put a wager in the pot. Last pet standing keeps it all.</p></div><button class="btn go" id="tgo">Enter Pawnch</button>`); $('#tgo').onclick = () => { sfx.play('good'); end(); }; $('#tgo').focus(); }
   one();
 }

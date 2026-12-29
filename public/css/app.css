@@ -404,8 +404,8 @@ body { padding-bottom: 46px; } #match, #result, body.busy #court { bottom: calc(
 #match { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 640px) { .low-bar:has(.acts:not(:empty)) :is(#help, #mute2) { display: none; } .low-bar .btn { font-size: 15px; } }
 
-.title { font-size: clamp(54px, min(12vw, 15vh), 160px); }
-@media (max-aspect-ratio: 1/1) { .title { font-size: min(23vw, 13vh); } }
+.title { font-size: clamp(54px, min(15vw, 23vh), 230px); }
+@media (max-aspect-ratio: 1/1) { .title { font-size: min(19vw, 17vh); } }
 
 /* contract address, pinned at the left of the price tape */
 #strip { display: flex; background: var(--lilac); } #tape { flex: 1; min-width: 0; }

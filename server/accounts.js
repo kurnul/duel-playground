@@ -6,7 +6,7 @@ const A = 'Quick Lucky Rowdy Sly Turbo Brisk Bold Sharp Rogue Loud Swift Wild Ca
 const B = 'Otter Falcon Badger Comet Pickle Gecko Moose Wasp Panda Lynx Heron Mango Bison Cobra Raven Turnip Yak Marlin Ferret Walnut'.split(' ');
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const guestName = (wide) => `${pick(A)}${pick(B)}${Math.floor(10 + Math.random() * (wide ? 9990 : 90))}`;
-const BAD = /(fuck|shit|cunt|nigg|fag+[oi0]|rapist|raper?$|nazi|hitler|kike|porn|pedo|admin|moderator|official|duelplayground|duelpark)/;
+const BAD = /(fuck|shit|cunt|nigg|fag+[oi0]|rapist|raper?$|nazi|hitler|kike|porn|pedo|admin|moderator|official|duelplayground|duelpark|pawnch)/;
 export class Refusal extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 
 export function checkName(name) {

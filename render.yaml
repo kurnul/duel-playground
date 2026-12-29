@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: duel-park
+    name: pawnch
     runtime: node
     plan: free
     buildCommand: "true"
