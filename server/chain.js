@@ -5,8 +5,8 @@ export function b58dec(s) { if (typeof s !== 'string' || s.length > 100 || !/^[1
 export const isKey = (s) => b58dec(s)?.length === 32;
 export function signedBy(address, text, sig64) { try { const k = b58dec(address), sig = Buffer.from(String(sig64), 'base64'); if (k?.length !== 32 || sig.length !== 64) return false; return verify(null, Buffer.from(text), createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), k]), format: 'der', type: 'spki' }), sig); } catch { return false; } }
 // The Pawnch coin. On launch day, put its address in mint. Nothing else is needed: the server looks for it on pump.fun every couple of seconds,
-// and the moment it is there the address, the buy buttons, the burn score and the arena all turn on, also on pages that are already open.
-// Until then the site says Coming soon and gives the address to nobody. Once it is live, set released to true so a slow Solana can never hide it.
+// and the moment it is there the burn score and the arena turn on, also on pages that are already open.
+// The address and the buy buttons show as soon as mint is set. With no mint, or TOKEN_RELEASED=0, the site says Coming soon. Once it is live, set released to true so a slow Solana can never hide it.
 export const COIN = { mint: 'pTKpziSDkh4iv3T6DyZDtHZJf82iTssidP62t5M8QaR', released: false };
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana', SPARE = 'https://solana-rpc.publicnode.com';
 export class Chain {
@@ -18,7 +18,7 @@ export class Chain {
     this.looking = this.any('getAccountInfo', [this.curve, { encoding: 'base64', commitment: 'confirmed' }]).then((r) => { if (readCurve(r.value)) { this.out = true; console.log('[launch] the coin is live on pump.fun'); } return this.out; }).catch((e) => { console.error('[launch]', e.message); return false; }).finally(() => { this.looking = null; }); return this.looking;
   }
   async token() {
-    await this.watch(); if (!this.out) return { mint: null, symbol: this.symbol, start: this.start, buy: null, out: false, live: false, soon: !!this.mint && !this.hold }; const base = { mint: this.mint, symbol: this.symbol, start: this.start, buy: this.buy, out: true };
+    await this.watch(); const set = !!this.mint && !this.hold; if (!this.out) return { mint: set ? this.mint : null, symbol: this.symbol, start: this.start, buy: set ? this.buy : null, out: false, live: false, soon: set }; const base = { mint: this.mint, symbol: this.symbol, start: this.start, buy: this.buy, out: true };
     if (this.cache && Date.now() - this.cache.at < 30e3) return this.cache;
     try { // burned = supply destroyed on chain, plus anything sent to Solana's incinerator address
       const [s, inc] = await Promise.all([this.rpc('getTokenSupply', [this.mint]), this.rpc('getTokenAccountsByOwner', [INCINERATOR, { mint: this.mint }, { encoding: 'jsonParsed' }])]), supply = Number(s.value.uiAmountString), sent = inc.value.reduce((n, a) => n + Number(a.account.data.parsed.info.tokenAmount.uiAmountString), 0);
