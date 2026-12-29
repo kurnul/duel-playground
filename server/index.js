@@ -37,6 +37,7 @@ export async function serve({ port = Number(process.env.PORT ?? 3000), env = pro
   const stats = () => ({ online: Math.max([...players.values()].filter((p) => p.ws).length, [...seen.values()].filter((t) => Date.now() - t < 30000).length), bots: hub.bots ? NAMES.length : 0, feed: hub.feed, played: hub.played, staked: hub.demo, waiting: hub.queue.list.length, playing: [...players.values()].filter((p) => p.match && p.match.phase === 'live').length, now: Date.now(), seasonEnds: seasonEnds(Date.now()) });
   const body = (req) => new Promise((ok, no) => { let s = ''; req.on('data', (d) => { s += d; if (s.length > 4096) { no(new Refusal('Too much data.', 413)); req.destroy(); } }); req.on('end', () => { try { const v = JSON.parse(s || '{}'); ok(v && typeof v === 'object' ? v : {}); } catch { no(new Refusal('Bad request.')); } }); req.on('error', no); });
 
+  chain.price = async () => (await sol.get('d'))?.price;
   // ---- http api ----
   // real visitors only: one entry per person seen in the last half minute
   const visit = (r) => { const anon = `${r.ip}|${r.req.headers['user-agent']}`; if (r.user) seen.delete(anon); seen.set(r.user ? `u${r.user.id}` : anon, Date.now()); };

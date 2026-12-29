@@ -31,8 +31,8 @@ Set these two and all records go to Turso. On Vercel they are required for accou
 | `TURSO_AUTH_TOKEN` | the database token |
 | `DB_FILE` | local file path, if not using Turso. Default `./var/duel.db` |
 | `SOLANA_RPC_URL` | your own Solana RPC, such as Helius. The public one is slow and rate limited |
-| `TOKEN_RELEASED` | `1` or `0`. Turns the not released note off and the burn score on. Default: `released` in `server/chain.js` |
-| `TOKEN_MINT` | the coin's contract address. Shows it on the site and starts the total burned counter |
+| `TOKEN_RELEASED` | leave it out. The site finds the coin on pump.fun by itself. `1` turns it on without looking, `0` holds it back |
+| `TOKEN_MINT` | the coin's contract address. The site shows it, with the buy buttons, as soon as it is live on pump.fun |
 | `TOKEN_BUY_URL` | where the Buy Pawnch buttons go. Default: the coin's pump.fun page |
 | `TOKEN_SYMBOL` | default `PAWNCH` |
 | `TOKEN_START_SUPPLY` | default 1000000000. Use 2000000000 for a pump.fun Mayhem Mode coin |
