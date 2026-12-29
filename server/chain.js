@@ -7,7 +7,7 @@ export function signedBy(address, text, sig64) { try { const k = b58dec(address)
 // The Pawnch coin. On launch day, put its address in mint. Nothing else is needed: the server looks for it on pump.fun every couple of seconds,
 // and the moment it is there the address, the buy buttons, the burn score and the arena all turn on, also on pages that are already open.
 // Until then the site says Coming soon and gives the address to nobody. Once it is live, set released to true so a slow Solana can never hide it.
-export const COIN = { mint: null, released: false };
+export const COIN = { mint: 'pTKpziSDkh4iv3T6DyZDtHZJf82iTssidP62t5M8QaR', released: false };
 const GT = 'https://api.geckoterminal.com/api/v2/networks/solana', SPARE = 'https://solana-rpc.publicnode.com';
 export class Chain {
   constructor(env = process.env) { this.url = env.SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'; const own = isKey(env.TOKEN_MINT); this.mint = own ? env.TOKEN_MINT : COIN.mint; this.out = !!this.mint && (env.TOKEN_RELEASED ? env.TOKEN_RELEASED === '1' : !own && COIN.released); this.hold = env.TOKEN_RELEASED === '0'; this.curve = this.mint ? pda([Buffer.from('bonding-curve'), b58dec(this.mint)], b58dec(PUMP)) : null; this.price = null; this.tape = []; this.start = Number(env.TOKEN_START_SUPPLY) || 1e9; this.symbol = (env.TOKEN_SYMBOL || 'PAWNCH').slice(0, 12); this.buy = /^https:\/\/[^\s"'<>]+$/.test(env.TOKEN_BUY_URL ?? '') ? env.TOKEN_BUY_URL : this.mint ? `https://pump.fun/coin/${this.mint}` : null; this.cache = null; }
