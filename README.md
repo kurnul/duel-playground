@@ -1,10 +1,11 @@
 # Duel Park
 
-Pets that fight. Press Play now, meet a stranger, and battle for the pot. Eight mini-games are still here too. If nobody else is searching for 10 seconds, a bot steps in. The site says that matches include bots, and bot matches count for rank (`BOTS=0` turns bots off). Wagers use demo SOL, which is play money.
+Pets that fight. Press Play now, meet a stranger, and battle for the pot. Eight mini-games are still here too. If nobody else is searching for 10 seconds, a bot steps in. The site says that matches include bots, and bot matches count for rank (`BOTS=0` turns bots off). Bots adjust to each player's record, aiming for the player to win about 4 in 10 (`toughFor` in `server/bots.js`). That is only for play money: turn bots off before any real wagers. Wagers use demo SOL, which is play money.
 
-- **Pet battle** (`server/games/pets.js`, rules in `shared/pets.js`): both sides pick a move in secret, then both happen at once.
+- **Pet battle** (`server/games/pets.js`, rules in `shared/pets.js`): a live fight. Players mash, smash, dodge and grab drops, and the server decides what lands. Standing still costs health. The pot slides toward whoever is winning, and the winner takes all of it.
 - **Strength 1 to 10** comes from how much of the coin the player's linked wallet holds. It adds up to 45% health and 27% damage, in pet battles only.
 - **The arena** (`public/js/arena.js`, data in `server/chain.js`): every holder is a pet, in front of the coin's chart. Holders come from Solana, price and trades from GeckoTerminal. Axiom has no public feed, so the site links to it. Without a Helius address in `SOLANA_RPC_URL`, only the 20 biggest holders can be listed.
+- **Touch and sound** (`public/js/feel.js`): paw prints behind the mouse, a pop and a note on every click, pets that watch you. "Pause the motion" turns it off.
 - **The pets** are drawn in `public/js/pets.js`.
 
 ## Try it on your computer

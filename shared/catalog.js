@@ -9,7 +9,7 @@ export const GAMES = {
   sea:    { name: 'Sea Battle',    short: 'Sea Battle',mode: 'turns', blurb: 'Hide your fleet. Hit and you fire again.', how: 'Drag ships to move them and tap to turn them. Then tap the enemy grid to fire.' },
   dots:   { name: 'Dots & Boxes',  short: 'Dots',      mode: 'turns', blurb: 'Close a box, claim it, move again.', how: 'Tap between two dots to draw a line. Finish a box to claim it.' },
   // the main event. Added last because saved progress stores games by their place in this list
-  pets:   { name: 'Pet Battle',    short: 'Pet Battle',mode: 'live',  blurb: 'Pick a move in secret. Last pet standing wins.', how: 'Pounce beats Treat. Guard beats Pounce. Three stars charge a Mega.' },
+  pets:   { name: 'Pet Battle',    short: 'Pet Battle',mode: 'live',  blurb: 'Mash, smash, dodge. Last pet standing wins.', how: 'Tap them to punch. Dodge when they wind up. Grab what drops. Keep moving, or you lose health.' },
 };
 export const GAME_IDS = Object.keys(GAMES), MINI = GAME_IDS.filter((g) => g !== 'pets');
 

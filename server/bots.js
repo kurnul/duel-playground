@@ -5,21 +5,22 @@ import { guestName } from './accounts.js'; import { putt } from './games/golf.js
 // the whole roster: these are the bots counted as online, and the only ones that ever turn up
 export const NAMES = [...(() => { const s = new Set(); while (s.size < 24) s.add(guestName()); return s; })()];
 const pick = (a) => a[Math.floor(Math.random() * a.length)], n = (s) => (Math.random() + Math.random() + Math.random() - 1.5) * s; let next = -1; const busy = new Set();
-export function makeBot(near, power = 1) { // a bot's pet is always as strong as the player's, so it is a fair fight
-  const skill = 0.3 + Math.random() * 0.6, id = next--;
+// How hard a bot plays, 0 to 1. It follows each player's own record, aiming for the player to win about 4 in 10:
+// win more than that and the next one is sharper, win less and it eases off. It only ever changes how well a bot plays, never the rules.
+export const toughFor = (u) => { const n = u.wins + u.losses, rate = (u.wins + 2) / (n + 5); return Math.max(0.05, Math.min(1, 0.52 + (rate - 0.4) * (2.2 + Math.min(20, n) * 0.2) + Math.min(4, u.streak) * 0.04 + (Math.random() - 0.5) * 0.1)); };
+export function makeBot(near, power = 1, skill = 0.3 + Math.random() * 0.6) { // a bot's pet is always as strong as the player's, so it is a fair fight
+  const id = next--;
   const p = { bot: true, skill, ws: { backlog: 0 }, match: null, user: { id, bot: true, name: pick(NAMES.filter((x) => !busy.has(x)).length ? NAMES.filter((x) => !busy.has(x)) : NAMES), guest: 1, xp: 0, mmr: near, peak_mmr: near, wins: 0, losses: 0, draws: 0, streak: 0, best_streak: 0, avatar: pick(AVATARS).id, card: pick(CARDS).id, trail: pick(TRAILS).id, created: 0, power: power ?? 1 } };
   p.send = (m) => { const M = p.match; if (['over', 'void', 'aborted'].includes(m.t)) busy.delete(p.user.name); if (m.t === 'found') { busy.add(p.user.name); p.seat = m.m.seat; p.game = m.m.game; p.mem = {}; setTimeout(() => p.match === M && M.setReady(p.seat), 500); } if (m.t === 'rematch' && m.want) setTimeout(() => p.match === M && M.rematch(p.seat), 900); if (m.t === 'g') PLAY[p.game]?.(p, m, (ms, k, x) => setTimeout(() => { if (p.match === M && M.phase === 'live') M.input(p.seat, { k, ...(typeof x === 'function' ? x() : x) }); }, ms)); };
   return p;
 }
 const PLAY = {
-  pets(p, m, go) {
-    if (m.e === 'round') { const s = m.s, me = p.seat, r = Math.random(), low = s.hp[1 - me] < 40; let k;
-      if (s.stars[me] >= 3 && Math.random() < 0.45 + p.skill * 0.5) k = 'mega';
-      else if (s.stars[1 - me] >= 3 && r < p.skill * 0.35) k = 'pounce';
-      else if (p.mem.last === 'pounce' && r < p.skill * 0.55) k = 'guard'; else if (p.mem.last === 'guard' && r < p.skill * 0.6) k = 'treat';
-      else k = r < (low ? 0.62 : 0.46) ? 'pounce' : r < 0.74 ? 'treat' : 'guard';
-      go(700 + Math.random() * 2400, 'move', { m: k }); }
-    if (m.e === 'clash') p.mem.last = m.moves[1 - p.seat];
+  pets(p, m) {
+    const M = p.match, me = p.seat, S = p.mem, live = () => p.match === M && M.phase === 'live', hit = (x) => live() && M.input(me, { k: 'move', m: x }), wait = (ms, f) => setTimeout(() => live() && f(), ms);
+    if (m.e === 'tip') { const beat = () => { if (!live()) return; const g = M.g, r = Math.random(); if (g.rage[me] >= 100 && r < 0.2 + p.skill * 0.5) hit('mega'); else if (r < 0.1) hit('smash'); else if (r > 0.9 + p.skill * 0.1) { wait(450 + Math.random() * 600, beat); return; } else hit('jab'); setTimeout(beat, (r < 0.1 ? 700 : 232) + Math.random() * (560 - p.skill * 530)); }; wait(Math.max(0, m.go - Date.now()) + 150 + Math.random() * 350, beat); }
+    if (m.e === 'wind' && m.by !== me && Math.random() < 0.05 + p.skill * 0.85) wait(m.ms - 330 + Math.random() * 300, () => hit('dodge'));
+    if (m.e === 'drop' && Math.random() < 0.1 + p.skill * 0.65) wait(700 + Math.random() * (1900 - p.skill * 1000), () => M.input(me, { k: 'grab', id: m.id }));
+    S.on = 1;
   },
   pool(p, m, go) {
     if (m.e !== 'turn' || m.s.turn !== p.seat) return; const s = m.s, cue = s.balls[0], g = s.groups[p.seat], on = s.balls.filter((b) => b[3] && b[0]), mine = on.filter((b) => (g === 's' ? b[0] < 8 : g === 't' ? b[0] > 8 : b[0] !== 8)), set = mine.length ? mine : on.filter((b) => b[0] === 8); let best = null;

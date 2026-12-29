@@ -1,6 +1,6 @@
 // Skill-based matchmaking. Only connected, waiting people are ever in here.
 import { GAME_IDS, BOT_WAIT } from '../shared/catalog.js';
-import { makeBot } from './bots.js';
+import { makeBot, toughFor } from './bots.js';
 export class Queue {
   constructor(hub, start) { this.hub = hub; this.startMatch = start; this.list = []; this.t = setInterval(() => this.tick(), 350); this.t.unref(); }
   add(p, wants, first = false) {
@@ -27,7 +27,7 @@ export class Queue {
         if (g < gap) { gap = g; best = b; }
       }
       if (best) { used.add(a); used.add(best); this.pair(a, best); }
-      else if (this.hub.bots && now - a.since > BOT_WAIT * 1000) { used.add(a); this.pair(a, { p: makeBot(a.p.user.mmr, a.p.user.power), wants: null }); }
+      else if (this.hub.bots && now - a.since > BOT_WAIT * 1000) { used.add(a); this.pair(a, { p: makeBot(a.p.user.mmr, a.p.user.power, toughFor(a.p.user)), wants: null }); }
     }
   }
   pair(a, b) {

@@ -5,6 +5,7 @@ function wake() { if (!ac) { ac = new (window.AudioContext || window.webkitAudio
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { try { wake(); } catch {} }, { capture: true });
 function tone(f, len, { type = 'sine', v = 0.3, to = f, at = 0, a = 0.004 } = {}) { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + len); o.connect(g).connect(out); o.start(t); o.stop(t + len + 0.02); }
 function hiss(f, len, { q = 1, v = 0.3, type = 'bandpass', at = 0, to = f } = {}) { const t = ac.currentTime + at, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = type; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len); b.Q.value = q; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); s.connect(b).connect(g).connect(out); s.start(t, Math.random() * 0.5, len + 0.02); }
+const PENTA = (i) => 392 * 2 ** ((Math.floor(i / 5) * 12 + [0, 2, 4, 7, 9][i % 5]) / 12);
 const S = {
   tap: () => tone(520, 0.05, { type: 'square', v: 0.06, to: 380 }),
   press: () => { tone(150, 0.12, { v: 0.5, to: 60 }); hiss(1800, 0.04, { v: 0.2 }); },
@@ -35,6 +36,13 @@ const S = {
   d: () => { hiss(700, 0.4, { v: 0.5, to: 180, type: 'lowpass' }); tone(420, 0.2, { v: 0.15, to: 120 }); },
   thunk: () => { tone(190, 0.08, { v: 0.6, to: 80 }); hiss(1500, 0.03, { v: 0.35 }); },
   boom: () => { tone(90, 0.5, { v: 0.8, to: 30 }); hiss(900, 0.45, { v: 0.6, to: 90, type: 'lowpass' }); },
+  coins: (n) => { for (let i = 0; i <= n; i++) { tone(1180 + i * 130, 0.09, { type: 'square', v: 0.06, at: i * 0.055 }); tone(1760 + i * 130, 0.12, { type: 'triangle', v: 0.09, at: i * 0.055 + 0.03 }); } },
+  hover: (i) => tone(PENTA(i % 8) / 2, 0.05, { type: 'triangle', v: 0.05 }),
+  note: (i) => { tone(PENTA(Math.min(i, 14)), 0.11, { type: 'triangle', v: 0.16 }); hiss(3200, 0.02, { v: 0.07 }); },
+  hit: (v) => { tone(PENTA(Math.round(v * 14)) * 0.75, 0.07, { type: 'square', v: 0.075 }); tone(170, 0.06, { v: 0.4, to: 80 }); hiss(1700, 0.025, { v: 0.25 }); },
+  warn: () => [0, 0.1, 0.2].forEach((at) => tone(740, 0.06, { type: 'square', v: 0.11, at })),
+  drop: () => tone(420, 0.14, { type: 'sine', v: 0.16, to: 880 }),
+  squeak: (i) => { const f = 620 + (i % 6) * 70; tone(f, 0.09, { type: 'triangle', v: 0.22, to: f * 1.6 }); tone(f * 1.5, 0.1, { type: 'triangle', v: 0.18, to: f, at: 0.08 }); },
   line: () => hiss(2400, 0.09, { v: 0.2, to: 3400, q: 2 }),
 };
 export const sfx = {
